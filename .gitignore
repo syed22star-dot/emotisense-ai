@@ -5,6 +5,7 @@ __pycache__/
 venv/
 .venv/
 *.log
+feedback_log.jsonl
 .DS_Store
 .vercel
 confusion_matrix.png

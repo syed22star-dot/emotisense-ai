@@ -132,3 +132,60 @@ def test_tone_guard_and_mocked_live_pulse(monkeypatch):
     tp = rtop.get_json()
     assert tp["sample_count"] == 2
     assert "warmth_temperature" in tp["vibe_indices"]
+
+
+def test_cv_champion_limits_eval_feedback_and_live_gemini_key_e2e():
+    from app import nlp_service
+
+    client = app.test_client()
+    hd = client.get("/health").get_json()
+    assert hd["llm_agent"]["default_gemini_model"] == "gemini-3.5-flash-lite"
+    assert "gemini-3.1-flash-lite" in hd["llm_agent"]["fallback_models"]
+
+    bm = client.get("/api/benchmarks").get_json()
+    assert bm["selected_primary_key"] == "hybrid_svc"
+    assert "5-fold" in bm["selection_protocol"]["method"].lower()
+    assert len(bm.get("messy_limits_examples", [])) >= 5
+
+    # Default prediction without specifying model uses CV Champion hybrid_svc
+    rp = client.post("/api/predict", json={"text": "I feel worried and tense before tomorrow's presentation."})
+    assert rp.status_code == 200
+    assert rp.get_json()["model_key"] == "hybrid_svc"
+
+    # 10-case Tone Guard benchmark output endpoint
+    rev = client.get("/api/tone-guard/eval")
+    assert rev.status_code == 200
+    ev = rev.get_json()
+    assert ev["total_cases"] == 10
+    assert ev["improved_count"] >= 8
+
+    # Real user feedback endpoint round-trip (restoring log state cleanly)
+    fb_path = os.path.join(nlp_service.base_dir, "feedback_log.jsonl")
+    existed = os.path.exists(fb_path)
+    orig_fb = open(fb_path, "r", encoding="utf-8").read() if existed else None
+    try:
+        rf = client.post("/api/feedback", json={"rating": 5, "role": "Everyday User", "helpful": True, "comment": "pytest feedback check"})
+        assert rf.status_code == 200
+        assert rf.get_json()["summary"]["count"] >= 1
+        rs = client.get("/api/feedback/summary")
+        assert rs.status_code == 200
+        assert rs.get_json()["count"] >= 1
+    finally:
+        if existed:
+            open(fb_path, "w", encoding="utf-8").write(orig_fb)
+        elif os.path.exists(fb_path):
+            os.remove(fb_path)
+
+    # Live Gemini key E2E verification (only runs LLM check if GEMINI_API_KEY configured)
+    if os.environ.get("GEMINI_API_KEY", "").strip():
+        rc = client.post("/api/agent/chat", json={"message": "Analyze this: I did not feel angry at all, actually relieved!", "model": "hybrid_svc"})
+        assert rc.status_code == 200
+        data = rc.get_json()
+        assert data["mode"] == "llm-autonomous"
+        assert data["provider"] == "gemini"
+        assert "gemini-3." in data["model"]
+        assert data["telemetry"]["attempts"] in (1, 2)
+
+        rtg = client.post("/api/tone-guard", json={"text": "Why is nobody answering me? This is frustrating ASAP!", "goal": "calm"})
+        assert rtg.status_code == 200
+        assert "LLM (" in rtg.get_json().get("rewrite_source", "")

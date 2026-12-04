@@ -13,7 +13,7 @@ import time
 import requests
 
 
-DEFAULT_GEMINI_CHAIN = ["gemini-4-hydrogen", "gemini-3.5-flash-lite", "gemini-3.8-flash"]
+DEFAULT_GEMINI_CHAIN = ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-3.5-flash", "gemini-flash-lite-latest"]
 _FAILED_UNTIL = {}
 
 
@@ -65,8 +65,8 @@ def resolve_llm_credentials(req_data: dict, request_headers) -> tuple[str, str]:
 
 
 def _build_gemini_model_chain() -> list[str]:
-    primary = os.environ.get("GEMINI_MODEL", "gemini-4-hydrogen").strip()
-    fallbacks_raw = os.environ.get("GEMINI_FALLBACK_MODELS", "gemini-3.5-flash-lite,gemini-3.8-flash")
+    primary = os.environ.get("GEMINI_MODEL", "gemini-3.5-flash-lite").strip()
+    fallbacks_raw = os.environ.get("GEMINI_FALLBACK_MODELS", "gemini-3.1-flash-lite,gemini-3.5-flash,gemini-flash-lite-latest")
     base = [primary] if primary else []
     for item in [x.strip() for x in fallbacks_raw.split(",") if x.strip()] + DEFAULT_GEMINI_CHAIN:
         if item not in base:
@@ -95,7 +95,7 @@ def call_llm_raw(provider: str, api_key: str, system_prompt: str, prompt_text: s
         chain = _build_gemini_model_chain()
         errors = []
         for idx, model_name in enumerate(chain):
-            req_timeout = (3, 6) if idx == 0 and len(chain) > 1 else (4, 15)
+            req_timeout = (4, 18) if idx == 0 and len(chain) > 1 else (4, 20)
             try:
                 resp = requests.post(
                     "https://generativelanguage.googleapis.com/v1/interactions",
@@ -109,7 +109,7 @@ def call_llm_raw(provider: str, api_key: str, system_prompt: str, prompt_text: s
                         _FAILED_UNTIL.pop(model_name, None)
                         return text, model_name, {
                             "attempts": idx + 1,
-                            "fallback_used": idx > 0 or model_name != os.environ.get("GEMINI_MODEL", "gemini-4-hydrogen"),
+                            "fallback_used": idx > 0 or model_name != os.environ.get("GEMINI_MODEL", "gemini-3.5-flash-lite"),
                             "latency_ms": round((time.perf_counter() - t0) * 1000, 1),
                         }
                     errors.append(f"{model_name}: empty output")

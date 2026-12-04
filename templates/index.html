@@ -43,13 +43,13 @@
         <button onclick="closeAgentSettings()" class="text-slate-400 hover:text-slate-700"><i data-lucide="x" class="w-4 h-4"></i></button>
       </div>
       <p class="text-xs text-slate-600 leading-relaxed">
-        Tone Helper works immediately with built-in guided NLP triage. To unlock open-ended <strong>Gemini 4 Hydrogen</strong> or <strong>OpenAI</strong> conversations &amp; custom tone rewrites, set <code class="font-mono text-violet-700">GEMINI_API_KEY</code> in Render env vars or paste a session key below:
+        Tone Helper works immediately with built-in guided NLP triage. To unlock open-ended <strong>Gemini 3.5 Flash Lite</strong> or <strong>OpenAI</strong> conversations &amp; custom tone rewrites, set <code class="font-mono text-violet-700">GEMINI_API_KEY</code> in Render env vars or paste a session key below:
       </p>
       <div class="space-y-3">
         <div>
           <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Provider</label>
           <select id="agent-provider-select" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 outline-none focus:border-violet-600">
-            <option value="gemini">Google Gemini (gemini-4-hydrogen)</option>
+            <option value="gemini">Google Gemini (gemini-3.5-flash-lite)</option>
             <option value="openai">OpenAI (gpt-4o-mini)</option>
           </select>
         </div>
@@ -127,7 +127,7 @@
           <div>
             <div class="flex items-center gap-2">
               <span class="px-2.5 py-0.5 text-[10px] font-mono font-bold uppercase rounded-full bg-gradient-to-r from-violet-100 to-pink-100 text-violet-900 border border-violet-200">Real-World Vibe Check</span>
-              <span class="text-[11px] text-slate-500">Powered by Live Public Reviews &amp; News + Our 90.46% Emotion Engine</span>
+              <span class="text-[11px] text-slate-500">Live Public Reviews &amp; News + CV Champion Engine (88.80% CV · 90.24% Test) · <a href="#vibe-limits-feedback-band" class="text-violet-700 font-semibold underline">Real-World Limits</a></span>
             </div>
             <h2 class="text-lg font-extrabold text-slate-900 mt-1">Scan Any Movie, Show, or Live Topic Before You Watch or React</h2>
           </div>
@@ -267,10 +267,10 @@
               <p class="text-xs text-slate-500">Type naturally — or tap a mood preset below. Pause &gt;3 seconds and Tone Helper can help write or explore!</p>
             </div>
             <select id="modelSelect" class="bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-bold text-violet-800 outline-none focus:border-violet-600">
-              <option value="hybrid_ensemble" selected>Hybrid Soft Ensemble (Word+Char+Syntax)</option>
-              <option value="hybrid_lr">Hybrid Word+Char+Syntax + LogReg</option>
-              <option value="hybrid_svc">Hybrid Word+Char+Syntax + Calibrated SVC</option>
-              <option value="bow_lr">BoW + Logistic Regression (Control)</option>
+              <option value="hybrid_svc" selected>CV Champion: Hybrid Word+Char+Syntax + Calibrated SVC (88.80% CV · 90.24% Test)</option>
+              <option value="hybrid_lr">Hybrid Word+Char+Syntax + LogReg (86.63% CV)</option>
+              <option value="hybrid_ensemble">Unstacked Soft Ensemble · LR+SVC+CNB (88.57% CV · 90.46% Test)</option>
+              <option value="bow_lr">BoW + Logistic Regression (Control · 88.06% CV)</option>
               <option value="tfidf_lr">TF-IDF + Logistic Regression</option>
               <option value="bow_nb">BoW + Multinomial NB</option>
               <option value="tfidf_nb">TF-IDF + Multinomial NB</option>
@@ -492,9 +492,9 @@
       </div>
 
       <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div class="soft-panel p-5 rounded-2xl"><span class="text-[10px] font-mono uppercase text-slate-500">CV Champion</span><div id="resWinnerName" class="text-lg font-extrabold text-emerald-700 mt-1">Hybrid Ensemble</div><div id="resWinnerMetrics" class="text-xs text-slate-500">Loading CV &amp; Test metrics...</div></div>
+        <div class="soft-panel p-5 rounded-2xl"><span class="text-[10px] font-mono uppercase text-slate-500">CV Champion (5-Fold)</span><div id="resWinnerName" class="text-lg font-extrabold text-emerald-700 mt-1">Hybrid Calibrated SVC</div><div id="resWinnerMetrics" class="text-xs text-slate-500">88.80% CV · 90.24% Held-Out Test</div></div>
         <div class="soft-panel p-5 rounded-2xl"><span class="text-[10px] font-mono uppercase text-slate-500">Macro F1 &amp; Honesty Error</span><div id="resMacroF1" class="text-lg font-extrabold text-violet-700 mt-1">--</div><div id="resCalSub" class="text-xs text-slate-500">Balanced across 6 emotions</div></div>
-        <div class="soft-panel p-5 rounded-2xl"><span class="text-[10px] font-mono uppercase text-slate-500">Clean Dataset</span><div id="resCleanup" class="text-lg font-extrabold text-amber-700 mt-1">16,000 &rarr; 15,939</div><div class="text-xs text-slate-500">60 conflicts + 1 dup removed</div></div>
+        <div class="soft-panel p-5 rounded-2xl"><span class="text-[10px] font-mono uppercase text-slate-500">Clean Dataset</span><div id="resCleanup" class="text-lg font-extrabold text-amber-700 mt-1">16,000 &rarr; 15,936</div><div class="text-xs text-slate-500">60 conflicts + 4 dups removed</div></div>
         <div class="soft-panel p-5 rounded-2xl"><span class="text-[10px] font-mono uppercase text-slate-500">Total Signal Dimensions</span><div id="resVocabDim" class="text-lg font-extrabold text-slate-900 mt-1">--</div><div class="text-xs text-slate-500">Word + Char Subwords + Syntax</div></div>
       </div>
 
@@ -507,9 +507,9 @@
               <p class="text-xs text-slate-500">Shows how often our upgraded Hybrid AI wins over simple Bag-of-Words across 600 bootstrap resamples.</p>
             </div>
             <select id="abPairSelect" onchange="renderAbStatsPanel()" class="bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-bold text-violet-800">
-              <option value="bow_vs_hybrid_ensemble">Old BoW+LR vs New Hybrid Ensemble</option>
+              <option value="bow_vs_hybrid_svc" selected>Old BoW+LR vs CV Champion Hybrid SVC</option>
               <option value="bow_vs_hybrid_lr">Old BoW+LR vs Hybrid LogReg</option>
-              <option value="bow_vs_hybrid_svc">Old BoW+LR vs Hybrid Calibrated SVC</option>
+              <option value="bow_vs_hybrid_ensemble">Old BoW+LR vs Unstacked Hybrid Ensemble</option>
             </select>
           </div>
           <div id="abStatsPanel" class="space-y-3">
@@ -599,9 +599,9 @@
           <div class="flex items-center justify-between">
             <h3 class="text-sm font-extrabold text-slate-900">6&times;6 Mistake Map (Click Any Box to Inspect)</h3>
             <select id="cmModelSelect" onchange="renderMatrixAndReport()" class="bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1 text-xs font-bold text-violet-800">
-              <option value="hybrid_ensemble" selected>Hybrid Ensemble</option>
+              <option value="hybrid_svc" selected>CV Champion: Hybrid Calibrated SVC (88.80% CV)</option>
+              <option value="hybrid_ensemble">Unstacked Hybrid Ensemble (88.57% CV · 90.46% Test)</option>
               <option value="hybrid_lr">Hybrid Word+Char+Syntax + LR</option>
-              <option value="hybrid_svc">Hybrid Calibrated SVC</option>
               <option value="bow_lr">BoW + Logistic Regression</option>
               <option value="tfidf_lr">TF-IDF + Logistic Regression</option>
               <option value="bow_nb">BoW + Multinomial NB</option>
@@ -699,7 +699,7 @@
             <h3 class="text-sm font-extrabold text-slate-900 mb-3">Classified Entries</h3>
             <div class="overflow-x-auto max-h-96 rounded-xl border border-slate-200">
               <table class="w-full text-left text-xs border-collapse">
-                <thead class="bg-purple-50 text-slate-600 sticky top-0"><tr><th class="p-2.5">#</th><th class="p-2.5">Text</th><th class="p-2.5">Hybrid Champion</th><th class="p-2.5">Control (BoW)</th><th class="p-2.5">Triggers</th></tr></thead>
+                <thead class="bg-purple-50 text-slate-600 sticky top-0"><tr><th class="p-2.5">#</th><th class="p-2.5">Text</th><th class="p-2.5">CV Champion (SVC)</th><th class="p-2.5">Control (BoW)</th><th class="p-2.5">Triggers</th></tr></thead>
                 <tbody id="batchTableBody" class="divide-y divide-slate-200"></tbody>
               </table>
             </div>
@@ -708,9 +708,96 @@
       </div>
     </section>
 
+    <!-- Real-World Messy Limits, Tone Guard 10-Rewrite Audit & Honest User Feedback -->
+    <section id="vibe-limits-feedback-band" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <div class="lg:col-span-7 soft-panel p-6 rounded-2xl space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <span class="px-2.5 py-0.5 text-[10px] font-mono font-bold uppercase rounded-full bg-amber-50 text-amber-900 border border-amber-200">Real-World Limits &amp; Failure Cases</span>
+            <h2 class="text-base font-extrabold text-slate-900 mt-1">Where This Clean-Label Classifier Struggles on Messy Messages</h2>
+          </div>
+          <span class="text-[11px] font-mono text-slate-500">Selected on 5-Fold CV (n=12,748) · Single-Shot Test (n=3,188)</span>
+        </div>
+        <p class="text-xs text-slate-600 leading-relaxed">
+          <strong>Important boundary:</strong> The <strong>88.80% CV / 90.24% test</strong> score is measured on curated English tweets labeled cleanly across <strong>6 emotions only</strong> (<code>anger, fear, joy, love, sadness, surprise</code> — <em>no neutral class</em> and <em>no multi-label support</em>). Everyday Slack/email messages containing irony, sarcasm, or mixed feelings fail systematically — here are <strong>live observed misses</strong> tested directly against our CV champion:
+        </p>
+        <div id="messyLimitsList" class="space-y-2 text-xs">
+          <div class="p-2.5 rounded-xl bg-rose-50/70 border border-rose-200">
+            <div class="flex items-center justify-between font-bold text-rose-900"><span>Sarcasm: "Oh fantastic, another 3-hour outage right before demo, love that so much."</span><span class="font-mono shrink-0 ml-2">Pred: joy (91.0%)</span></div>
+            <div class="text-[11px] text-slate-600 mt-0.5">Actual intent: <strong>anger / frustration</strong> — positive words (&ldquo;fantastic&rdquo;, &ldquo;love&rdquo;) overpower sarcasm without thread context.</div>
+          </div>
+          <div class="p-2.5 rounded-xl bg-rose-50/70 border border-rose-200">
+            <div class="flex items-center justify-between font-bold text-rose-900"><span>Masked Disappointment: "Wow great job breaking production again lol"</span><span class="font-mono shrink-0 ml-2">Pred: joy (87.5%)</span></div>
+            <div class="text-[11px] text-slate-600 mt-0.5">Actual intent: <strong>anger / disappointment</strong> — irony tokens (&ldquo;wow&rdquo;, &ldquo;great&rdquo;, &ldquo;lol&rdquo;) mimic enthusiasm in static text.</div>
+          </div>
+          <div class="p-2.5 rounded-xl bg-amber-50/70 border border-amber-200">
+            <div class="flex items-center justify-between font-bold text-amber-900"><span>Passive-Aggressive: "As per my previous three emails that you clearly missed, please read line 2."</span><span class="font-mono shrink-0 ml-2">Pred: sadness (71.7%)</span></div>
+            <div class="text-[11px] text-slate-600 mt-0.5">Actual intent: <strong>anger / irritation</strong> — &ldquo;missed&rdquo; pulls softmax toward sadness rather than workplace tone.</div>
+          </div>
+          <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+            <div class="flex items-center justify-between font-bold text-slate-900"><span>Mixed Feelings &amp; No Neutral Class: "So proud my sister is moving abroad..." / "It is what it is."</span><span class="font-mono shrink-0 ml-2">Forced 1-of-6</span></div>
+            <div class="text-[11px] text-slate-600 mt-0.5">Bittersweet text outputs <strong>joy (86.9%)</strong> hiding sadness; deadpan text outputs <strong>anger (29.3%)</strong> because no <code>neutral</code> label exists.</div>
+          </div>
+        </div>
+        <div id="toneEvalCard" class="p-3.5 rounded-xl bg-purple-50/70 border border-purple-200 space-y-2 text-xs">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="font-extrabold text-violet-900">🧪 10-Case Tone Guard Rewrite Evaluation (Measured)</span>
+            <span id="toneEvalBadge" class="px-2 py-0.5 rounded-full bg-white border border-purple-200 font-mono text-[11px] font-bold text-violet-800">Loading...</span>
+          </div>
+          <p id="toneEvalSummary" class="text-[11px] text-slate-600 leading-relaxed">Evaluating 10 harsh/anxious/apology drafts before and after live Gemini + ML re-scoring.</p>
+          <div id="toneEvalCases" class="space-y-1.5 max-h-44 overflow-y-auto pr-1"></div>
+        </div>
+      </div>
+
+      <div class="lg:col-span-5 soft-panel p-6 rounded-2xl space-y-4">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <span class="px-2.5 py-0.5 text-[10px] font-mono font-bold uppercase rounded-full bg-emerald-50 text-emerald-900 border border-emerald-200">External User Validation</span>
+            <h2 class="text-base font-extrabold text-slate-900 mt-1">Real-World User Feedback Collector</h2>
+          </div>
+          <span id="vibe-feedback-badge" class="px-2.5 py-1 rounded-full bg-slate-100 border border-slate-200 text-[11px] font-mono font-bold text-slate-700">0 real reviews yet</span>
+        </div>
+        <p class="text-xs text-slate-600 leading-relaxed">
+          Honest status: this prototype currently has <strong>zero synthetic user scores</strong>. Share real feedback on accuracy, sarcasm misses, or Tone Guard rewrites below to log real external validation:
+        </p>
+        <form id="vibe-feedback-form" onsubmit="submitVibeFeedback(event)" class="space-y-3 text-xs">
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">Your Perspective</label>
+              <select id="vibe-fb-role" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 outline-none focus:border-violet-600">
+                <option value="Everyday User">Everyday User</option>
+                <option value="Movie / Media Tester">Movie / Media Tester</option>
+                <option value="NLP Engineer">NLP Engineer</option>
+                <option value="Product / UX Reviewer">Product / UX Reviewer</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">Rating (1–5)</label>
+              <select id="vibe-fb-rating" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 outline-none focus:border-violet-600">
+                <option value="5">5 - Accurate &amp; Helpful</option>
+                <option value="4" selected>4 - Mostly Good</option>
+                <option value="3">3 - Mixed / Okay</option>
+                <option value="2">2 - Missed Nuance</option>
+                <option value="1">1 - Confusing / Wrong</option>
+              </select>
+            </div>
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-600 mb-1">Where did it succeed or fail for you?</label>
+            <textarea id="vibe-fb-comment" rows="2" placeholder="e.g., Caught negation well, missed sarcastic Slack message, or Tone Guard rewrite helped..." class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 outline-none focus:border-violet-600"></textarea>
+          </div>
+          <div class="flex items-center justify-between gap-2">
+            <span id="vibe-fb-status" class="text-[11px] text-slate-500"></span>
+            <button type="submit" class="px-4 py-2 rounded-xl bg-violet-700 hover:bg-violet-800 text-white font-bold shadow-sm">Submit Real Feedback</button>
+          </div>
+        </form>
+        <div id="vibe-fb-recent" class="space-y-1.5 text-[11px] text-slate-500 border-t border-purple-100 pt-3">No external user feedback recorded yet.</div>
+      </div>
+    </section>
+
     <footer class="pt-6 pb-8 border-t border-purple-100 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
       <div>VibeCheck v3.0 · Sunlit Lavender Edition · Syed Tahir Ahamed R</div>
-      <div class="font-mono text-[11px]">sklearn 1.8.0 · Hybrid Word+Char+AffectiveSyntax Ensemble &amp; Statistical A/B Suite</div>
+      <div class="font-mono text-[11px]">sklearn 1.8.0 · CV-Selected Hybrid Calibrated SVC (88.80% CV · 90.24% Test) &amp; Statistical A/B Suite</div>
     </footer>
   </main>
 

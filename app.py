@@ -57,8 +57,8 @@ def health():
         "llm_agent": {
             "configured": env_gemini or env_openai,
             "autonomous_tools": True,
-            "default_gemini_model": os.environ.get("GEMINI_MODEL", "gemini-4-hydrogen"),
-            "fallback_models": os.environ.get("GEMINI_FALLBACK_MODELS", "gemini-3.5-flash-lite,gemini-3.8-flash"),
+            "default_gemini_model": os.environ.get("GEMINI_MODEL", "gemini-3.5-flash-lite"),
+            "fallback_models": os.environ.get("GEMINI_FALLBACK_MODELS", "gemini-3.1-flash-lite,gemini-3.5-flash,gemini-flash-lite-latest"),
         },
         "uptime_seconds": round(time.time() - APP_START_TIME, 1),
         "timestamp": datetime.now(timezone.utc).isoformat(),
@@ -206,6 +206,25 @@ def agent_chat():
         return jsonify(agent_service.handle_chat(data, request.headers))
     except ValueError as exc:
         return jsonify({"error": str(exc)}), 400
+
+
+@app.route("/api/feedback", methods=["POST"])
+def submit_feedback():
+    try:
+        data = request.get_json(silent=True) or {}
+        return jsonify(nlp_service.save_feedback(data))
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 400
+
+
+@app.route("/api/feedback/summary", methods=["GET"])
+def feedback_summary():
+    return jsonify(nlp_service.get_feedback_summary())
+
+
+@app.route("/api/tone-guard/eval", methods=["GET"])
+def tone_guard_eval():
+    return jsonify(nlp_service.get_tone_guard_eval())
 
 
 if __name__ == "__main__":

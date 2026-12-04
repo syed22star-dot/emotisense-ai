@@ -37,8 +37,8 @@ LEGACY_SPECS = {
 
 PIPELINE_SPECS = {
     "hybrid_lr": {"name": "Hybrid Word+Char+Syntax + LR", "pipe_file": "hybrid_lr_pipeline.pkl", "badge": "Engineered Linear"},
-    "hybrid_svc": {"name": "Hybrid Word+Char+Syntax + Calibrated SVC", "pipe_file": "hybrid_svc_pipeline.pkl", "badge": "Margin Challenger"},
-    "hybrid_ensemble": {"name": "Hybrid Soft Ensemble (LR+SVC+CNB)", "pipe_file": "hybrid_ensemble_pipeline.pkl", "badge": "Variant B Champion"},
+    "hybrid_svc": {"name": "Hybrid Word+Char+Syntax + Calibrated SVC", "pipe_file": "hybrid_svc_pipeline.pkl", "badge": "CV Champion"},
+    "hybrid_ensemble": {"name": "Hybrid Soft Ensemble (LR+SVC+CNB)", "pipe_file": "hybrid_ensemble_pipeline.pkl", "badge": "Unstacked Blend"},
 }
 
 
@@ -124,10 +124,10 @@ class EmotionNLPService:
         return bool(self.loaded_models)
 
     def get_primary_key(self) -> str:
-        k = self.metrics_cache.get("selected_primary_key", "hybrid_ensemble")
+        k = self.metrics_cache.get("selected_primary_key", "hybrid_svc")
         if k in self.loaded_models:
             return k
-        return "hybrid_ensemble" if "hybrid_ensemble" in self.loaded_models else ("bow_lr" if "bow_lr" in self.loaded_models else next(iter(self.loaded_models), "bow_lr"))
+        return "hybrid_svc" if "hybrid_svc" in self.loaded_models else ("bow_lr" if "bow_lr" in self.loaded_models else next(iter(self.loaded_models), "bow_lr"))
 
     def _predict_probs(self, entry: dict, clean_text: str):
         if entry["kind"] == "pipeline":
@@ -248,7 +248,7 @@ class EmotionNLPService:
                     "cv_accuracy": round(float(m_entry["cv_accuracy"]) * 100.0, 2) if m_entry.get("cv_accuracy") else None,
                     "test_accuracy": round(float(m_entry["test_accuracy"]) * 100.0, 2) if m_entry.get("test_accuracy") else None,
                 })
-            arena_list.sort(key=lambda a: (a.get("test_accuracy") or 0.0), reverse=True)
+            arena_list.sort(key=lambda a: (a.get("cv_accuracy") or a.get("test_accuracy") or 0.0), reverse=True)
             top_emo, top_cnt = Counter([a["emotion"] for a in arena_list]).most_common(1)[0]
             arena_obj = {
                 "models": arena_list,
@@ -259,7 +259,8 @@ class EmotionNLPService:
             }
 
         ctrl_item = next((a for a in arena_list if a["key"] == "bow_lr"), None)
-        var_item = next((a for a in arena_list if a["key"] == "hybrid_ensemble"), None) or next((a for a in arena_list if a["key"] == "hybrid_lr"), None)
+        prim = self.get_primary_key()
+        var_item = next((a for a in arena_list if a["key"] == prim), None) or next((a for a in arena_list if a["key"] == "hybrid_lr"), None)
 
         return {
             "original_text": raw_text,
@@ -291,7 +292,7 @@ class EmotionNLPService:
             },
         }
 
-    def run_ab_compare(self, raw_text: str, control_key="bow_lr", variant_key="hybrid_ensemble") -> dict:
+    def run_ab_compare(self, raw_text: str, control_key="bow_lr", variant_key=None) -> dict:
         c_key = control_key if control_key in self.loaded_models else "bow_lr"
         v_key = variant_key if variant_key in self.loaded_models else self.get_primary_key()
         ctrl_res = self.analyze_single(raw_text, model_key=c_key, compare_all=True)
@@ -381,3 +382,61 @@ class EmotionNLPService:
             "rows": rows,
             "csv_export": csv_buf.getvalue(),
         }
+
+    def save_feedback(self, payload: dict) -> dict:
+        comment = str(payload.get("comment", "")).strip()
+        if len(comment) < 3:
+            raise ValueError("Please share a short comment (at least 3 characters).")
+        try:
+            rating = int(payload.get("rating", 0))
+        except (TypeError, ValueError):
+            rating = 0
+        if rating < 1 or rating > 5:
+            raise ValueError("Rating must be between 1 and 5.")
+        role = str(payload.get("role", "Everyday User")).strip()[:60] or "Everyday User"
+        context_text = str(payload.get("analyzed_text", "")).strip()[:160]
+        from datetime import datetime, timezone
+        entry = {
+            "ts": datetime.now(timezone.utc).isoformat(),
+            "role": role,
+            "rating": rating,
+            "helpful": bool(payload.get("helpful", rating >= 4)),
+            "comment": comment[:800],
+            "analyzed_text": context_text,
+        }
+        fb_path = os.path.join(self.base_dir, "feedback_log.jsonl")
+        with open(fb_path, "a", encoding="utf-8") as f:
+            f.write(json.dumps(entry) + "\n")
+        return {"saved": True, "entry": entry, "summary": self.get_feedback_summary()}
+
+    def get_feedback_summary(self) -> dict:
+        fb_path = os.path.join(self.base_dir, "feedback_log.jsonl")
+        entries = []
+        if os.path.exists(fb_path):
+            with open(fb_path, "r", encoding="utf-8") as f:
+                for line in f:
+                    line = line.strip()
+                    if line:
+                        try:
+                            entries.append(json.loads(line))
+                        except Exception:
+                            pass
+        n = len(entries)
+        avg = round(sum(e.get("rating", 0) for e in entries) / n, 2) if n else None
+        helpful_pct = round((sum(1 for e in entries if e.get("helpful")) / n) * 100.0, 1) if n else None
+        return {
+            "count": n,
+            "avg_rating": avg,
+            "helpful_pct": helpful_pct,
+            "recent": list(reversed(entries[-6:])),
+        }
+
+    def get_tone_guard_eval(self) -> dict:
+        eval_path = os.path.join(self.base_dir, "tone_guard_eval.json")
+        if os.path.exists(eval_path):
+            try:
+                with open(eval_path, "r", encoding="utf-8") as f:
+                    return json.load(f)
+            except Exception:
+                pass
+        return self.metrics_cache.get("tone_guard_eval") or {"total_cases": 0, "improved_count": 0, "cases": []}

@@ -2,7 +2,7 @@
 core/agent_service.py
 ---------------------
 Autonomous 2-pass Tool-Calling Affective NLP & Website Automation Agent
-for VibeCheck v3.0 (Gemini 4 Hydrogen -> Gemini 3.5 Flash Lite resilient chain + OpenAI).
+for VibeCheck v3.0 (Gemini 3.5 Flash Lite -> Gemini 3.1 Flash Lite resilient chain + OpenAI).
 """
 
 import json
@@ -215,7 +215,7 @@ class EmotionAgentService:
             return (
                 f"I opened **NLP Research & A/B Lab** and ran a live head-to-head comparison:\n"
                 f"- **Control (BoW+LR):** `{ab.get('control', {}).get('emotion')}` (`{ab.get('control', {}).get('confidence')}%`)\n"
-                f"- **Variant B (Hybrid Ensemble):** `{ab.get('variant', {}).get('emotion')}` (`{ab.get('variant', {}).get('confidence')}%`) | McNemar `p = {ab.get('cohort_mcnemar_p')}`",
+                f"- **CV Champion ({ab.get('variant', {}).get('name', 'Hybrid SVC')}):** `{ab.get('variant', {}).get('emotion')}` (`{ab.get('variant', {}).get('confidence')}%`) | McNemar `p = {ab.get('cohort_mcnemar_p')}`",
                 ui_cmds,
                 ["Run 10-entry batch journal", "Inspect fear vocabulary", "Back to Emotion Studio"],
                 None,
@@ -344,8 +344,8 @@ class EmotionAgentService:
             "Explain emotion nuances gently for everyday users AND discuss statistical NLP A/B findings (McNemar p-values, Brier calibration, subword & negation-window features) for researchers.\n"
             "Drive the website live with `tool_calls` whenever analyzing, rewriting, comparing models, or inspecting tabs.\n"
             "Available tools:\n"
-            "1. `analyze_text`: args={\"text\": \"...\", \"model\": \"hybrid_ensemble\"|\"hybrid_lr\"|\"hybrid_svc\"|\"bow_lr\"|\"tfidf_lr\"|\"bow_nb\"|\"tfidf_nb\"}\n"
-            "2. `run_ab_comparison`: args={\"text\": \"...\", \"control\": \"bow_lr\", \"variant\": \"hybrid_ensemble\"} — opens NLP Research & A/B Lab and compares Control vs Champion on that text.\n"
+            "1. `analyze_text`: args={\"text\": \"...\", \"model\": \"hybrid_svc\"|\"hybrid_lr\"|\"hybrid_ensemble\"|\"bow_lr\"|\"tfidf_lr\"|\"bow_nb\"|\"tfidf_nb\"}\n"
+            "2. `run_ab_comparison`: args={\"text\": \"...\", \"control\": \"bow_lr\", \"variant\": \"hybrid_svc\"} — opens NLP Research & A/B Lab and compares Control vs CV Champion on that text.\n"
             "3. `run_batch_journal`: args={\"lines\": [\"...\"]} (pass empty [] for 10-entry demo)\n"
             "4. `inspect_vocabulary`: args={\"emotion\": \"anger\"|\"fear\"|\"joy\"|\"love\"|\"sadness\"|\"surprise\", \"model\": \"hybrid_lr\"|\"bow_lr\"|\"tfidf_lr\"}\n"
             "5. `analyze_movie_vibe`: args={\"title\": \"movie or TV show name\"} — pulls live reviews & Wikipedia critical reception and scores audience mood on screen.\n"

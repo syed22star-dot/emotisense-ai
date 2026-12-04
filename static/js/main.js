@@ -14,7 +14,7 @@ const CHIP_SAMPLES = {
   sadness: 'I feel a deep crushing sadness in my chest, like the world lost its warmth.',
   anger: 'I am furious about how unfairly this was handled — it really frustrated me.',
   fear: 'I am terrified about what might happen next and cannot stop worrying.',
-  love: 'I love spending quiet evenings with my family — it fills my heart with gratitude.',
+  love: 'I love spending quiet evhey enings with my family — it fills my heart with gratitude.',
   surprise: 'Oh wow, I was totally shocked and did not expect that announcement at all!',
   negation: 'I did not feel angry or upset at all, actually I felt relieved and grateful.',
 };
@@ -44,7 +44,7 @@ window.addEventListener('DOMContentLoaded', async () => {
   loadSavedAgentSettings();
   renderHistory();
   renderSessionChart();
-  await Promise.all([checkHealth(), loadBenchmarks()]);
+  await Promise.all([checkHealth(), loadBenchmarks(), loadToneGuardEval(), loadVibeFeedbackSummary()]);
 
   setTimeout(() => {
     $('agent-drawer').classList.remove('closed');
@@ -179,12 +179,13 @@ async function loadBenchmarks() {
     const res = await fetch('/api/benchmarks');
     benchmarksData = await res.json();
     if (!benchmarksData?.benchmarks?.length) return;
-    const champ = benchmarksData.benchmarks[0];
-    if ($('kpiCleanRows')) $('kpiCleanRows').textContent = Number(benchmarksData.dataset?.retained_rows || 15939).toLocaleString();
+    const champ = benchmarksData.benchmarks.find(r => r.key === benchmarksData.selected_primary_key) || benchmarksData.benchmarks[0];
+    if ($('kpiCleanRows')) $('kpiCleanRows').textContent = Number(benchmarksData.dataset?.retained_rows || 15936).toLocaleString();
+    if ($('resCleanup')) $('resCleanup').textContent = `16,000 → ${Number(benchmarksData.dataset?.retained_rows || 15936).toLocaleString()}`;
     if ($('kpiChampTest')) $('kpiChampTest').textContent = `${(champ.test_accuracy * 100).toFixed(2)}%`;
     if ($('kpiChampCv')) $('kpiChampCv').textContent = `${(champ.cv_accuracy * 100).toFixed(2)}%`;
-    if ($('resWinnerName')) $('resWinnerName').textContent = champ.model.replace('Hybrid Soft Ensemble (LR+SVC+CNB)', 'Hybrid Ensemble');
-    if ($('resWinnerMetrics')) $('resWinnerMetrics').textContent = `${(champ.cv_accuracy * 100).toFixed(2)}% CV · ${(champ.test_accuracy * 100).toFixed(2)}% Test`;
+    if ($('resWinnerName')) $('resWinnerName').textContent = champ.key === 'hybrid_svc' ? 'Hybrid Calibrated SVC' : champ.model;
+    if ($('resWinnerMetrics')) $('resWinnerMetrics').textContent = `${(champ.cv_accuracy * 100).toFixed(2)}% CV (5-Fold Winner) · ${(champ.test_accuracy * 100).toFixed(2)}% Test`;
     if ($('resMacroF1')) $('resMacroF1').textContent = `${champ.macro_f1.toFixed(4)} / ECE ${(champ.ece || 0).toFixed(4)}`;
     if ($('resVocabDim')) $('resVocabDim').textContent = `${Number(champ.vocab_size || 0).toLocaleString()} Feats`;
   } catch (err) { console.error(err); }
@@ -352,7 +353,7 @@ function setEmotionFoldsFilter(mode) {
 
 function renderAbStatsPanel() {
   const box = $('abStatsPanel');
-  const pairKey = $('abPairSelect')?.value || 'bow_vs_hybrid_ensemble';
+  const pairKey = $('abPairSelect')?.value || 'bow_vs_hybrid_svc';
   const ab = benchmarksData?.ab_tests?.[pairKey];
   if (!box || !ab) return;
   const mc = ab.mcnemar || {};
@@ -379,10 +380,11 @@ async function runLiveAbArena(overrideText) {
   const xray = $('emotion-live-xray');
   if (!box) return;
   const txt = (overrideText || $('textInput').value || CHIP_SAMPLES.negation).trim();
+  const primKey = benchmarksData?.selected_primary_key || 'hybrid_svc';
   try {
     const res = await fetch('/api/ab-compare', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ text: txt, control: 'bow_lr', variant: 'hybrid_ensemble' }),
+      body: JSON.stringify({ text: txt, control: 'bow_lr', variant: primKey }),
     });
     const d = await res.json();
     if (!res.ok) return;
@@ -392,7 +394,7 @@ async function runLiveAbArena(overrideText) {
       <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-[11px] text-slate-700 italic truncate">&ldquo;${escapeHtml(d.text)}&rdquo;</div>
       <div class="grid grid-cols-2 gap-2.5">
         <div class="soft-card p-3 rounded-xl"><div class="text-[10px] font-mono text-slate-500 uppercase">Old Control: BoW+LR</div><div class="text-lg font-extrabold capitalize mt-0.5" style="color:${cm.color}">${cm.emoji} ${d.control.emotion}</div><div class="text-[11px] font-mono text-slate-600">${d.control.confidence.toFixed(1)}%</div></div>
-        <div class="soft-card p-3 rounded-xl bg-purple-50/70 border-purple-200"><div class="text-[10px] font-mono text-violet-800 uppercase">New Variant B: Hybrid</div><div class="text-lg font-extrabold capitalize mt-0.5" style="color:${vm.color}">${vm.emoji} ${d.variant.emotion}</div><div class="text-[11px] font-mono text-violet-800">${d.variant.confidence.toFixed(1)}%</div></div>
+        <div class="soft-card p-3 rounded-xl bg-purple-50/70 border-purple-200"><div class="text-[10px] font-mono text-violet-800 uppercase">CV Champion: Hybrid SVC</div><div class="text-lg font-extrabold capitalize mt-0.5" style="color:${vm.color}">${vm.emoji} ${d.variant.emotion}</div><div class="text-[11px] font-mono text-violet-800">${d.variant.confidence.toFixed(1)}%</div></div>
       </div>
       <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between text-[11px]">
         <span>Confidence Shift: <strong class="font-mono">${d.confidence_delta > 0 ? '+' : ''}${d.confidence_delta}%</strong></span>
@@ -466,15 +468,16 @@ function renderResearchLab() {
     `).join('');
   }
 
-  const ens = rows.find(r => r.key === 'hybrid_ensemble');
+  const primKey = benchmarksData.selected_primary_key || 'hybrid_svc';
+  const champRow = rows.find(r => r.key === primKey) || rows[0];
   const bow = rows.find(r => r.key === 'bow_lr');
-  if ($('calibrationChart') && ens?.reliability_bins && bow?.reliability_bins) {
+  if ($('calibrationChart') && champRow?.reliability_bins && bow?.reliability_bins) {
     if (calibrationChart) calibrationChart.destroy();
     calibrationChart = new Chart($('calibrationChart'), {
       type: 'line',
       data: {
         datasets: [
-          { label: `Hybrid Ensemble (ECE ${ens.ece})`, data: ens.reliability_bins.map(b => ({ x: b.mean_conf, y: b.empirical_acc })), borderColor: '#6d28d9', backgroundColor: '#6d28d9', pointRadius: 4, tension: 0.2 },
+          { label: `CV Champion: Hybrid SVC (ECE ${champRow.ece})`, data: champRow.reliability_bins.map(b => ({ x: b.mean_conf, y: b.empirical_acc })), borderColor: '#6d28d9', backgroundColor: '#6d28d9', pointRadius: 4, tension: 0.2 },
           { label: `Old BoW+LR (ECE ${bow.ece})`, data: bow.reliability_bins.map(b => ({ x: b.mean_conf, y: b.empirical_acc })), borderColor: '#db2777', backgroundColor: '#db2777', pointRadius: 3, tension: 0.2 },
           { label: 'Ideal Honesty', data: [{ x: 0, y: 0 }, { x: 1, y: 1 }], borderColor: '#cbd5e1', borderDash: [4, 4], pointRadius: 0 },
         ],
@@ -946,6 +949,66 @@ function applyToneRewrite(enc) {
 
 async function copyToneText(enc) {
   try { await navigator.clipboard.writeText(decodeURIComponent(enc)); } catch { /* ignore */ }
+}
+
+async function loadToneGuardEval() {
+  try {
+    const res = await fetch('/api/tone-guard/eval');
+    const ev = await res.json();
+    const badge = $('toneEvalBadge');
+    const sum = $('toneEvalSummary');
+    const list = $('toneEvalCases');
+    if (!badge || !sum || !list || !ev?.total_cases) return;
+    badge.textContent = `${ev.improved_count}/${ev.total_cases} Softened (${ev.pass_rate_pct}%) · Avg ${ev.avg_neg_drop_pct}% neg`;
+    sum.innerHTML = `Tested <strong>${ev.total_cases}</strong> harsh, fearful &amp; apology drafts through live Gemini + CV-Champion ML re-scoring (<strong>${ev.improved_count} reduced negative anger/fear probability</strong>; Case #3 stayed polite in wording but shifted the 6-class classifier from sadness to 34.5% negative probability).`;
+    list.innerHTML = (ev.cases || []).map(c => {
+      const okCls = c.passed ? 'bg-white border-purple-100' : 'bg-rose-50/70 border-rose-200';
+      const pill = c.passed ? `<span class="text-emerald-700 font-bold">PASS (${c.neg_drop_pct}% neg)</span>` : `<span class="text-rose-700 font-bold">MISS (${c.neg_drop_pct > 0 ? '+' : ''}${c.neg_drop_pct}% neg)</span>`;
+      return `<div class="p-2 rounded-lg border ${okCls}"><div class="flex items-center justify-between gap-2 text-[11px]"><span class="font-semibold text-slate-800">#${c.id} [${escapeHtml(c.goal)}] ${escapeHtml(c.orig_emotion)} &rarr; ${escapeHtml(c.rewrite_emotion)}</span>${pill}</div><div class="text-[10px] text-slate-500 truncate">Draft: &ldquo;${escapeHtml(c.draft)}&rdquo;</div><div class="text-[10px] text-violet-900 truncate">Rewrite: &ldquo;${escapeHtml(c.rewrite_text)}&rdquo;</div></div>`;
+    }).join('');
+  } catch (err) { console.error(err); }
+}
+
+async function loadVibeFeedbackSummary() {
+  try {
+    const res = await fetch('/api/feedback/summary');
+    const d = await res.json();
+    const badge = $('vibe-feedback-badge');
+    const box = $('vibe-fb-recent');
+    if (badge) {
+      badge.textContent = d.count ? `${d.count} real review${d.count === 1 ? '' : 's'} · ${d.avg_rating}/5` : '0 real reviews yet';
+    }
+    if (box) {
+      box.innerHTML = d.count
+        ? (d.recent || []).map(r => `<div class="p-2 rounded-lg bg-slate-50 border border-slate-200"><div class="flex justify-between font-bold text-slate-700"><span>${escapeHtml(r.role)}</span><span>${r.rating}/5</span></div><div class="text-slate-600 mt-0.5">${escapeHtml(r.comment)}</div></div>`).join('')
+        : 'No external user feedback recorded yet.';
+    }
+  } catch { /* ignore */ }
+}
+
+async function submitVibeFeedback(e) {
+  e.preventDefault();
+  const statusEl = $('vibe-fb-status');
+  const commentEl = $('vibe-fb-comment');
+  const payload = {
+    role: $('vibe-fb-role')?.value || 'Everyday User',
+    rating: Number($('vibe-fb-rating')?.value || 4),
+    comment: commentEl?.value.trim() || '',
+    analyzed_text: lastAnalyzedText || $('textInput')?.value.trim() || '',
+  };
+  try {
+    const res = await fetch('/api/feedback', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    const d = await res.json();
+    if (!res.ok) throw new Error(d.error || 'Could not save feedback');
+    if (commentEl) commentEl.value = '';
+    if (statusEl) { statusEl.textContent = 'Thank you! Real review logged.'; statusEl.className = 'text-[11px] font-bold text-emerald-700'; }
+    loadVibeFeedbackSummary();
+  } catch (err) {
+    if (statusEl) { statusEl.textContent = err.message; statusEl.className = 'text-[11px] font-bold text-rose-600'; }
+  }
 }
 
 /* ---------------- Moveable / Draggable Chatbot Engine ---------------- */

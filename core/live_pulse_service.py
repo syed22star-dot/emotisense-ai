@@ -1,7 +1,7 @@
 """
 core/live_pulse_service.py
 --------------------------
-Real-world, everyday consumer NLP services powered by VibeCheck's 90.46% Hybrid Ensemble:
+Real-world, everyday consumer NLP services powered by VibeCheck's CV-selected Hybrid SVC (88.80% CV · 90.24% Held-Out Test):
   1. Movie & Show Audience Vibe Scanner (Wikipedia Critical Reception + Google News RSS + TVMaze)
   2. Live World & Topic Mood Pulse (Google News RSS + Hacker News stories)
   3. Before-You-Send Message & Email Tone Guard (trigger detection + natural rewrites re-scored live)
@@ -498,7 +498,7 @@ class LivePulseService:
             "slices": slices,
         }
 
-    def analyze_movie_vibe(self, title: str, model_key: str = "hybrid_ensemble") -> dict:
+    def analyze_movie_vibe(self, title: str, model_key: str = None) -> dict:
         clean_title = (title or "").strip()
         if len(clean_title) < 2:
             raise ValueError("Enter a movie or show name (e.g., Inception, 3 Idiots, Stranger Things).")
@@ -561,7 +561,7 @@ class LivePulseService:
         self._set_cache(cache_key, payload)
         return payload
 
-    def analyze_topic_pulse(self, topic: str, model_key: str = "hybrid_ensemble") -> dict:
+    def analyze_topic_pulse(self, topic: str, model_key: str = None) -> dict:
         clean_topic = (topic or "").strip()
         if len(clean_topic) < 2:
             raise ValueError("Enter a live topic (e.g., Cricket World Cup, iPhone, Nvidia, Climate).")
