@@ -30,110 +30,201 @@
   </script>
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
 </head>
-<body class="antialiased">
+<body class="antialiased bg-[#f4f7fa] text-[#0b2135]">
 
   <!-- Agent Settings Modal -->
   <div id="agent-settings-modal" class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
     <div class="soft-panel rounded-2xl max-w-md w-full p-6 space-y-4">
       <div class="flex items-center justify-between">
         <div class="flex items-center gap-2">
-          <i data-lucide="key-round" class="w-4 h-4 text-violet-700"></i>
+          <i data-lucide="key-round" class="w-4 h-4 text-indigo-700"></i>
           <h3 class="font-bold text-slate-900 text-base">Tone Helper · Optional LLM Key</h3>
         </div>
         <button onclick="closeAgentSettings()" class="text-slate-400 hover:text-slate-700"><i data-lucide="x" class="w-4 h-4"></i></button>
       </div>
       <p class="text-xs text-slate-600 leading-relaxed">
-        Tone Helper works immediately with built-in guided NLP triage. To unlock open-ended <strong>Gemini 3.5 Flash Lite</strong> or <strong>OpenAI</strong> conversations &amp; custom tone rewrites, set <code class="font-mono text-violet-700">GEMINI_API_KEY</code> in Render env vars or paste a session key below:
+        Tone Helper works immediately with built-in guided NLP triage. To unlock open-ended <strong>Gemini 3.5 Flash Lite</strong> or <strong>OpenAI</strong> conversations &amp; custom tone rewrites, set <code class="font-mono text-indigo-700">GEMINI_API_KEY</code> in Render env vars or paste a session key below:
       </p>
       <div class="space-y-3">
         <div>
           <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Provider</label>
-          <select id="agent-provider-select" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 outline-none focus:border-violet-600">
+          <select id="agent-provider-select" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 outline-none focus:border-indigo-600">
             <option value="gemini">Google Gemini (gemini-3.5-flash-lite)</option>
             <option value="openai">OpenAI (gpt-4o-mini)</option>
           </select>
         </div>
         <div>
           <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Session API Key (Optional)</label>
-          <input type="password" id="agent-apikey-input" placeholder="Paste Gemini or OpenAI API key" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-mono text-slate-900 outline-none focus:border-violet-600" />
+          <input type="password" id="agent-apikey-input" placeholder="Paste Gemini or OpenAI API key" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-mono text-slate-900 outline-none focus:border-indigo-600" />
         </div>
       </div>
       <div class="flex items-center justify-between pt-2">
         <button onclick="clearAgentKey()" class="text-xs text-rose-600 font-semibold">Clear Key</button>
         <div class="flex gap-2">
           <button onclick="closeAgentSettings()" class="px-3 py-2 rounded-lg text-xs font-semibold text-slate-500">Cancel</button>
-          <button onclick="saveAgentSettings()" class="px-4 py-2 rounded-lg bg-violet-700 hover:bg-violet-800 text-white text-xs font-bold">Save</button>
+          <button onclick="saveAgentSettings()" class="px-4 py-2 rounded-lg bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-bold">Save</button>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- Top Navigation -->
-  <header class="sticky top-0 z-30 border-b border-purple-100 bg-white/85 backdrop-blur-xl">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-      <div class="flex items-center justify-between gap-3">
-        <div class="flex items-center gap-3">
-          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-violet-600 to-pink-600 flex items-center justify-center shadow-sm">
-            <i data-lucide="sparkles" class="w-5 h-5 text-white"></i>
+  <!-- Mobile Sidebar Overlay -->
+  <div id="sidebar-overlay" onclick="toggleMobileSidebar(false)" class="fixed inset-0 bg-slate-900/40 backdrop-blur-[1px] z-40 hidden lg:hidden"></div>
+
+  <!-- Enterprise AppShell Layout -->
+  <div class="min-h-screen flex bg-[#f4f7fa]">
+
+    <!-- Persistent Grouped Left Sidebar -->
+    <aside id="app-sidebar" class="fixed inset-y-0 left-0 z-50 w-64 bg-white border-r border-[#dbe3ec] flex flex-col transform -translate-x-full lg:translate-x-0 lg:static lg:shrink-0 transition-transform duration-200">
+      <div class="h-16 px-5 border-b border-[#dbe3ec] flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-lg bg-[#0b2135] text-white flex items-center justify-center shadow-sm">
+            <i data-lucide="sparkles" class="w-4 h-4 text-indigo-300"></i>
           </div>
           <div>
-            <div class="flex items-center gap-2">
-              <h1 class="text-lg sm:text-xl font-extrabold text-slate-900 tracking-tight">VibeCheck</h1>
-              <span class="px-2 py-0.5 text-[10px] font-mono font-bold rounded-full bg-violet-50 text-violet-800 border border-violet-200">Lavender v3.0</span>
+            <div class="flex items-center gap-1.5">
+              <span class="text-sm font-extrabold text-[#0b2135] tracking-tight">VibeCheck</span>
+              <span class="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-800 border border-indigo-200">v3.0</span>
             </div>
+            <p class="text-[10px] text-slate-500 font-medium">Enterprise NLP Suite</p>
+          </div>
+        </div>
+        <button onclick="toggleMobileSidebar(false)" class="lg:hidden p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100" aria-label="Close navigation">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <nav class="flex-1 overflow-y-auto px-3 py-4 space-y-5" aria-label="Primary Tabs">
+        <div>
+          <p class="px-3 mb-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">1. Live Intelligence</p>
+          <button id="tab-btn-studio" onclick="switchTab('studio')" class="nav-tab active w-full px-3 py-2.5 rounded-lg text-xs font-bold flex items-center gap-2.5 text-left">
+            <i data-lucide="message-square-heart" class="w-4 h-4 shrink-0"></i>
+            <span>Emotion &amp; Movie Studio</span>
+          </button>
+        </div>
+
+        <div>
+          <p class="px-3 mb-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">2. Research &amp; Validation</p>
+          <button id="tab-btn-research" onclick="switchTab('research')" class="nav-tab w-full px-3 py-2.5 rounded-lg text-xs font-bold flex items-center gap-2.5 text-left">
+            <i data-lucide="flask-conical" class="w-4 h-4 shrink-0"></i>
+            <span>NLP Research &amp; A/B Lab</span>
+          </button>
+        </div>
+
+        <div>
+          <p class="px-3 mb-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">3. Batch Operations</p>
+          <button id="tab-btn-batch" onclick="switchTab('batch')" class="nav-tab w-full px-3 py-2.5 rounded-lg text-xs font-bold flex items-center gap-2.5 text-left">
+            <i data-lucide="files" class="w-4 h-4 shrink-0"></i>
+            <span>Batch Journal</span>
+          </button>
+        </div>
+
+        <div>
+          <p class="px-3 mb-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">4. Dedicated Assistant</p>
+          <button id="tab-btn-copilot" onclick="switchTab('copilot')" class="nav-tab w-full px-3 py-2.5 rounded-lg text-xs font-bold flex items-center justify-between text-left">
+            <span class="flex items-center gap-2.5">
+              <i data-lucide="bot" class="w-4 h-4 shrink-0"></i>
+              <span>Tone Helper Copilot</span>
+            </span>
+            <span class="text-[9px] font-mono px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 border border-slate-200">Dedicated</span>
+          </button>
+        </div>
+      </nav>
+
+      <div class="p-3 border-t border-[#dbe3ec] bg-slate-50/70">
+        <div class="rounded-xl bg-white border border-[#dbe3ec] p-3 space-y-1.5">
+          <div class="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-slate-500">
+            <span>CV Champion Engine</span>
+            <span class="text-indigo-700 font-mono">Active</span>
+          </div>
+          <p class="text-xs font-bold text-[#0b2135]">Hybrid Calibrated SVC</p>
+          <div class="flex items-center justify-between text-[11px] font-mono tabular-nums text-slate-600">
+            <span>CV: 88.80%</span>
+            <span>Test: 90.24%</span>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content Column -->
+    <div class="flex-1 min-w-0 flex flex-col">
+
+      <!-- Sticky Top Command Header -->
+      <header class="sticky top-0 z-30 h-16 border-b border-[#dbe3ec] bg-white/95 backdrop-blur px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4">
+        <div class="flex items-center gap-3 min-w-0">
+          <button onclick="toggleMobileSidebar(true)" class="lg:hidden p-2 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50" aria-label="Open navigation">
+            <i data-lucide="menu" class="w-4 h-4"></i>
+          </button>
+          <div class="min-w-0">
+            <h1 id="active-workspace-title" class="text-sm sm:text-base font-extrabold text-[#0b2135] tracking-tight truncate">Emotion &amp; Movie Studio</h1>
             <div id="header-health-pill" class="text-[11px] text-slate-500 flex items-center gap-1.5">
-              <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+              <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
               <span>Initializing NLP Engine...</span>
             </div>
           </div>
         </div>
-        <button onclick="toggleAgentDrawer()" class="lg:hidden px-3 py-2 rounded-xl bg-violet-700 text-white text-xs font-bold flex items-center gap-1.5">
-          <i data-lucide="bot" class="w-4 h-4"></i> Ask Coach
-        </button>
-      </div>
 
-      <div class="flex flex-wrap items-center gap-2.5">
-        <nav class="flex flex-wrap bg-purple-50/80 p-1 rounded-xl border border-purple-100 gap-1">
-          <button id="tab-btn-studio" onclick="switchTab('studio')" class="nav-tab active px-3.5 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5">
-            <i data-lucide="message-square-heart" class="w-3.5 h-3.5"></i> Emotion Studio
+        <div class="flex items-center gap-2 shrink-0">
+          <button onclick="openAgentSettings()" class="px-2.5 py-1.5 rounded-lg border border-[#dbe3ec] bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold flex items-center gap-1.5 transition" title="Configure LLM Key">
+            <i data-lucide="key-round" class="w-3.5 h-3.5 text-slate-500"></i>
+            <span class="hidden sm:inline">API Key</span>
           </button>
-          <button id="tab-btn-research" onclick="switchTab('research')" class="nav-tab px-3.5 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5">
-            <i data-lucide="flask-conical" class="w-3.5 h-3.5"></i> NLP Research &amp; A/B Lab
+          <button onclick="switchTab('copilot')" class="px-3 py-1.5 rounded-lg bg-[#0b2135] hover:bg-[#102e4a] text-white text-xs font-bold flex items-center gap-1.5 shadow-sm transition">
+            <i data-lucide="bot" class="w-3.5 h-3.5 text-indigo-300"></i>
+            <span>Tone Helper</span>
           </button>
-          <button id="tab-btn-batch" onclick="switchTab('batch')" class="nav-tab px-3.5 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5">
-            <i data-lucide="files" class="w-3.5 h-3.5"></i> Batch Journal
-          </button>
-        </nav>
+        </div>
+      </header>
 
-        <button onclick="toggleAgentDrawer()" class="hidden lg:inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-gradient-to-r from-violet-700 to-pink-600 hover:from-violet-800 hover:to-pink-700 text-white text-xs font-bold shadow-sm transition">
-          <i data-lucide="bot" class="w-3.5 h-3.5"></i>
-          Tone Helper
-          <span class="w-2 h-2 rounded-full bg-emerald-300 animate-pulse"></span>
-        </button>
-      </div>
-    </div>
-  </header>
+      <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6 flex-1">
 
-  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+        <!-- =========================================================
+             TAB 1: EVERYDAY EMOTION STUDIO & REAL-WORLD VIBE WORKBENCH
+             ========================================================= -->
+        <section id="tab-studio" class="space-y-6">
+          <!-- Executive Dark Navy Overview Strip -->
+          <div class="rounded-2xl bg-gradient-to-r from-[#0b2135] via-[#13294b] to-[#1e1b4b] text-white p-5 sm:p-6 border border-[#243b61] shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div class="space-y-1.5 max-w-2xl">
+              <div class="inline-flex items-center gap-2 text-[10px] font-bold uppercase tracking-wider text-indigo-300">
+                <span class="w-1.5 h-1.5 rounded-full bg-indigo-300"></span>
+                Real-World Affective NLP &amp; Grounded Media Intelligence
+              </div>
+              <h2 class="text-lg sm:text-xl font-extrabold tracking-tight">Audience Reception Scanner, Emotion Analyzer &amp; Tone Guard</h2>
+              <p class="text-xs text-slate-300 leading-relaxed">
+                Scan any movie, series, or live news topic via anti-bot filtered sources, analyze sentence-level affect across 7 NLP pipelines, or open Tone Helper Copilot in its dedicated sidebar workspace.
+              </p>
+            </div>
+            <div class="grid grid-cols-3 gap-2.5 shrink-0 tabular-nums">
+              <div class="rounded-xl bg-white/10 border border-white/15 px-3 py-2.5 text-center">
+                <div class="text-[10px] uppercase tracking-wider text-slate-300 font-semibold">5-Fold CV Acc</div>
+                <div class="text-base sm:text-lg font-extrabold text-white font-mono">88.80%</div>
+              </div>
+              <div class="rounded-xl bg-white/10 border border-white/15 px-3 py-2.5 text-center">
+                <div class="text-[10px] uppercase tracking-wider text-slate-300 font-semibold">Held-Out Test</div>
+                <div class="text-base sm:text-lg font-extrabold text-indigo-300 font-mono">90.24%</div>
+              </div>
+              <div class="rounded-xl bg-white/10 border border-white/15 px-3 py-2.5 text-center">
+                <div class="text-[10px] uppercase tracking-wider text-slate-300 font-semibold">Clean Texts</div>
+                <div class="text-base sm:text-lg font-extrabold text-white font-mono">15,939</div>
+              </div>
+            </div>
+          </div>
 
-    <!-- =========================================================
-         TAB 1: EVERYDAY EMOTION STUDIO & REAL-WORLD VIBE WORKBENCH
-         ========================================================= -->
-    <section id="tab-studio" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
 
       <!-- Real-World Movie Vibe & Live Topic Mood Scanner (Full-Width Workbench) -->
       <div class="lg:col-span-12 soft-panel p-6 rounded-2xl space-y-4">
         <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
           <div>
             <div class="flex items-center gap-2">
-              <span class="px-2.5 py-0.5 text-[10px] font-mono font-bold uppercase rounded-full bg-gradient-to-r from-violet-100 to-pink-100 text-violet-900 border border-violet-200">Real-World Vibe Check</span>
-              <span class="text-[11px] text-slate-500">Live Public Reviews &amp; News + CV Champion Engine (88.80% CV · 90.24% Test) · <a href="#vibe-limits-feedback-band" class="text-violet-700 font-semibold underline">Real-World Limits</a></span>
+              <span class="px-2.5 py-0.5 text-[10px] font-mono font-bold uppercase rounded-full bg-indigo-50 text-indigo-900 border border-indigo-200">Real-World Vibe Check</span>
+              <span class="text-[11px] text-slate-500">Live Public Reviews &amp; News + CV Champion Engine (88.80% CV · 90.24% Test) · <a href="#vibe-limits-feedback-band" class="text-indigo-700 font-semibold underline">Real-World Limits</a></span>
             </div>
             <h2 class="text-lg font-extrabold text-slate-900 mt-1">Scan Any Movie, Show, or Live Topic Before You Watch or React</h2>
           </div>
-          <div class="flex items-center gap-1.5 bg-purple-50/90 p-1 rounded-xl border border-purple-200 self-start">
-            <button type="button" id="pulse-tab-movie" onclick="switchPulseMode('movie')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-violet-900 shadow-sm">🎬 Movie &amp; Show Vibe</button>
-            <button type="button" id="pulse-tab-topic" onclick="switchPulseMode('topic')" class="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900">🌍 Live Topic Mood</button>
+          <div class="flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl border border-slate-200 self-start">
+            <button type="button" id="pulse-tab-movie" onclick="switchPulseMode('movie')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-[#0b2135] shadow-sm flex items-center gap-1.5"><i data-lucide="film" class="w-3.5 h-3.5 text-indigo-700"></i> Movie &amp; Show Vibe</button>
+            <button type="button" id="pulse-tab-topic" onclick="switchPulseMode('topic')" class="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 flex items-center gap-1.5"><i data-lucide="globe" class="w-3.5 h-3.5 text-slate-500"></i> Live Topic Mood</button>
           </div>
         </div>
 
@@ -286,12 +377,12 @@
 
       <div class="lg:col-span-7 space-y-5">
         <div class="soft-panel p-6 rounded-2xl space-y-4">
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 min-w-0">
             <div>
               <h2 class="text-lg font-extrabold text-slate-900">Understand the Feeling Behind Any Text</h2>
-              <p class="text-xs text-slate-500">Type naturally — or tap a mood preset below. Pause &gt;3 seconds and Tone Helper can help write or explore!</p>
+              <p class="text-xs text-slate-500">Type naturally or tap a sample preset below — open Tone Helper Copilot in the sidebar anytime for NLP explanations.</p>
             </div>
-            <select id="modelSelect" class="bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-bold text-violet-800 outline-none focus:border-violet-600">
+            <select id="modelSelect" class="max-w-full w-full sm:w-auto bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-bold text-indigo-800 outline-none focus:border-indigo-600 truncate">
               <option value="hybrid_svc" selected>CV Champion: Hybrid Word+Char+Syntax + Calibrated SVC (88.80% CV · 90.24% Test)</option>
               <option value="hybrid_lr">Hybrid Word+Char+Syntax + LogReg (86.63% CV)</option>
               <option value="hybrid_ensemble">Unstacked Soft Ensemble · LR+SVC+CNB (88.57% CV · 90.46% Test)</option>
@@ -456,6 +547,7 @@
             <li class="text-xs text-slate-400 text-center py-6">Run your first sentence on the left!</li>
           </ul>
         </div>
+      </div>
       </div>
     </section>
 
@@ -724,9 +816,81 @@
             <h3 class="text-sm font-extrabold text-slate-900 mb-3">Classified Entries</h3>
             <div class="overflow-x-auto max-h-96 rounded-xl border border-slate-200">
               <table class="w-full text-left text-xs border-collapse">
-                <thead class="bg-purple-50 text-slate-600 sticky top-0"><tr><th class="p-2.5">#</th><th class="p-2.5">Text</th><th class="p-2.5">CV Champion (SVC)</th><th class="p-2.5">Control (BoW)</th><th class="p-2.5">Triggers</th></tr></thead>
+                <thead class="bg-slate-50 text-slate-600 sticky top-0"><tr><th class="p-2.5">#</th><th class="p-2.5">Text</th><th class="p-2.5">CV Champion (SVC)</th><th class="p-2.5">Control (BoW)</th><th class="p-2.5">Triggers</th></tr></thead>
                 <tbody id="batchTableBody" class="divide-y divide-slate-200"></tbody>
               </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         TAB 4: DEDICATED TONE HELPER COPILOT WORKSPACE
+         ========================================================= -->
+    <section id="tab-copilot" class="hidden space-y-6">
+      <div class="rounded-2xl bg-gradient-to-r from-[#0b2135] via-[#13294b] to-[#1e1b4b] text-white p-5 sm:p-6 border border-[#243b61] shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div class="space-y-1">
+          <div class="inline-flex items-center gap-2 text-[10px] font-bold uppercase tracking-wider text-indigo-300">
+            <span class="w-1.5 h-1.5 rounded-full bg-indigo-300"></span>
+            Dedicated NLP Assistant Workspace
+          </div>
+          <h2 class="text-lg sm:text-xl font-extrabold tracking-tight">Tone Helper Copilot</h2>
+          <p class="text-xs text-slate-300">Analyze tone triggers, compare all 4 NLP models, test Tone Guard softening, or drive Emotion Studio cleanly from this dedicated view.</p>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <button onclick="openAgentSettings()" class="px-3 py-2 rounded-lg bg-white/10 hover:bg-white/20 border border-white/15 text-white text-xs font-semibold flex items-center gap-1.5 transition">
+            <i data-lucide="key-round" class="w-3.5 h-3.5 text-indigo-300"></i>
+            <span>LLM Settings</span>
+          </button>
+          <button onclick="resetAgentGreeting()" class="px-3 py-2 rounded-lg bg-white/10 hover:bg-white/20 border border-white/15 text-white text-xs font-semibold flex items-center gap-1.5 transition">
+            <i data-lucide="rotate-ccw" class="w-3.5 h-3.5 text-indigo-300"></i>
+            <span>Reset Thread</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <div class="lg:col-span-8 soft-panel rounded-2xl overflow-hidden flex flex-col h-[620px]">
+          <div id="agent-context-pill" class="px-4 py-2.5 bg-slate-50 border-b border-[#dbe3ec] text-[11px] font-mono text-[#0b2135] flex items-center justify-between gap-2">
+            <span>Live Sync: Ready for text</span>
+            <span id="agent-key-badge" class="text-[10px] px-2.5 py-0.5 rounded-full bg-white border border-[#dbe3ec] text-indigo-800 font-bold">Guided Ready</span>
+          </div>
+
+          <div id="agent-messages" class="flex-1 overflow-y-auto p-4 sm:p-5 space-y-3 text-xs bg-[#f8fafc]"></div>
+
+          <form onsubmit="submitAgentChat(event)" class="p-3 sm:p-4 border-t border-[#dbe3ec] bg-white flex items-center gap-2.5">
+            <input type="text" id="agent-input" placeholder="Ask about tone, BoW vs TF-IDF, sarcasm limits, or request a Studio analysis..." class="flex-1 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs text-slate-900 outline-none focus:border-indigo-600" />
+            <button type="submit" class="px-4 py-2.5 rounded-xl bg-[#0b2135] hover:bg-[#102e4a] text-white text-xs font-bold flex items-center gap-1.5 shrink-0">
+              <i data-lucide="send" class="w-3.5 h-3.5"></i>
+              <span>Send</span>
+            </button>
+          </form>
+        </div>
+
+        <div class="lg:col-span-4 space-y-4">
+          <div class="soft-panel p-5 rounded-2xl space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-500">Synced Studio Snapshot</h3>
+              <button onclick="switchTab('studio')" class="text-[11px] font-bold text-indigo-700 hover:text-indigo-800">Open Studio &rarr;</button>
+            </div>
+            <div id="copilot-vibe-snapshot" class="text-xs text-slate-600 space-y-2 tabular-nums">
+              <p class="text-[11px] text-slate-500">Analyze a sentence or scan a movie in Emotion &amp; Movie Studio to stream live predictions here.</p>
+            </div>
+          </div>
+
+          <div class="soft-panel p-5 rounded-2xl space-y-2.5">
+            <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-500">Suggested NLP Prompts</h3>
+            <div class="flex flex-col gap-2">
+              <button type="button" onclick="askCoachTopic('Analyze: \'I did not feel angry at all, I felt relieved and grateful!\'')" class="text-left px-3 py-2 rounded-xl bg-slate-50 hover:bg-indigo-50 border border-slate-200 hover:border-indigo-300 text-xs font-semibold text-slate-800 transition">
+                Test negation handling (&ldquo;not angry&rdquo;)
+              </button>
+              <button type="button" onclick="askCoachTopic('Compare Hybrid Calibrated SVC vs Baseline Bag of Words')" class="text-left px-3 py-2 rounded-xl bg-slate-50 hover:bg-indigo-50 border border-slate-200 hover:border-indigo-300 text-xs font-semibold text-slate-800 transition">
+                Compare CV Champion vs BoW Control
+              </button>
+              <button type="button" onclick="askCoachTopic('Run 10-entry batch journal demo')" class="text-left px-3 py-2 rounded-xl bg-slate-50 hover:bg-indigo-50 border border-slate-200 hover:border-indigo-300 text-xs font-semibold text-slate-800 transition">
+                Run 10-entry Batch Journal demo
+              </button>
             </div>
           </div>
         </div>
@@ -820,46 +984,13 @@
       </div>
     </section>
 
-    <footer class="pt-6 pb-8 border-t border-purple-100 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
-      <div>VibeCheck v3.0 · Sunlit Lavender Edition · Syed Tahir Ahamed R</div>
-      <div class="font-mono text-[11px]">sklearn 1.8.0 · CV-Selected Hybrid Calibrated SVC (88.80% CV · 90.24% Test) &amp; Statistical A/B Suite</div>
+    <footer class="pt-6 pb-8 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+      <div>VibeCheck v3.0 · Enterprise Affective NLP Edition · Syed Tahir Ahamed R</div>
+      <div class="font-mono text-[11px] tabular-nums">sklearn 1.8.0 · CV-Selected Hybrid Calibrated SVC (88.80% CV · 90.24% Test) &amp; Statistical A/B Suite</div>
     </footer>
-  </main>
-
-  <!-- Floating Tone Helper Trigger -->
-  <button id="agent-fab-btn" title="Click to open · Drag to move" class="agent-fab fixed bottom-5 right-5 z-40 px-4 py-3 rounded-full bg-gradient-to-r from-violet-700 to-pink-600 hover:from-violet-800 hover:to-pink-700 text-white text-xs font-bold shadow-xl flex items-center gap-2 transition transform hover:scale-105 cursor-grab active:cursor-grabbing" style="touch-action:none;">
-    <i data-lucide="grip-vertical" class="w-3.5 h-3.5 opacity-75"></i>
-    <i data-lucide="bot" class="w-4 h-4"></i>
-    <span>Tone Helper</span>
-  </button>
-
-  <!-- Proactive Pop-Out 1-on-1 Tone Helper Concierge -->
-  <aside id="agent-drawer" class="agent-drawer closed fixed bottom-20 right-4 sm:right-6 w-[calc(100vw-2rem)] sm:w-[410px] h-[530px] max-h-[78vh] z-50 soft-panel rounded-2xl border border-purple-200 flex flex-col overflow-hidden shadow-2xl">
-    <div id="agent-drag-handle" title="Drag header to move chat window · Double-click to reset dock" class="p-3.5 bg-gradient-to-r from-violet-700 to-pink-600 text-white flex items-center justify-between cursor-grab active:cursor-grabbing select-none" style="touch-action:none;">
-      <div class="flex items-center gap-2.5">
-        <i data-lucide="grip-vertical" class="w-4 h-4 text-purple-200/80 shrink-0"></i>
-        <div class="w-8 h-8 rounded-xl bg-white/15 flex items-center justify-center"><i data-lucide="bot" class="w-4 h-4 text-white"></i></div>
-        <div><h3 class="text-sm font-bold leading-tight">Tone Helper</h3><p class="text-[10px] text-purple-100">Drag to Move · Explains Tone &amp; NLP</p></div>
-      </div>
-      <div class="flex items-center gap-1">
-        <button onclick="openAgentSettings()" title="LLM Key Settings" class="p-1.5 rounded-lg hover:bg-white/15"><i data-lucide="key-round" class="w-3.5 h-3.5"></i></button>
-        <button onclick="resetAgentGreeting()" title="Restart Guide" class="p-1.5 rounded-lg hover:bg-white/15"><i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i></button>
-        <button onclick="toggleAgentDrawer()" title="Minimize" class="p-1.5 rounded-lg hover:bg-white/15"><i data-lucide="minus" class="w-4 h-4"></i></button>
-      </div>
+      </main>
     </div>
-
-    <div id="agent-context-pill" class="px-3.5 py-1.5 bg-purple-50 border-b border-purple-100 text-[11px] font-mono text-violet-900 flex items-center justify-between">
-      <span>Live Sync: Ready for text</span>
-      <span id="agent-key-badge" class="text-[10px] px-2 py-0.5 rounded bg-white border border-purple-200 text-violet-800">Guided Ready</span>
-    </div>
-
-    <div id="agent-messages" class="flex-1 overflow-y-auto p-3.5 space-y-2.5 text-xs bg-purple-50/25"></div>
-
-    <form onsubmit="submitAgentChat(event)" class="p-2.5 border-t border-purple-100 bg-white flex items-center gap-2">
-      <input type="text" id="agent-input" placeholder="Ask about tone, BoW vs TF-IDF, or reframing..." class="flex-1 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 outline-none focus:border-violet-600" />
-      <button type="submit" class="px-3.5 py-2 rounded-xl bg-violet-700 hover:bg-violet-800 text-white text-xs font-bold"><i data-lucide="send" class="w-3.5 h-3.5"></i></button>
-    </form>
-  </aside>
+  </div>
 
   <script src="{{ url_for('static', filename='js/main.js') }}"></script>
 </body>

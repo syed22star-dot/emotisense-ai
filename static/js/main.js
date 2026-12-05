@@ -40,7 +40,6 @@ const $ = id => document.getElementById(id);
 
 window.addEventListener('DOMContentLoaded', async () => {
   lucide.createIcons();
-  initDraggableChatbot('agent-drawer', 'agent-drag-handle', 'agent-fab-btn', 'emoti_chat_pos');
   loadSavedAgentSettings();
   renderHistory();
   renderSessionChart();
@@ -50,24 +49,9 @@ window.addEventListener('DOMContentLoaded', async () => {
   await Promise.all([checkHealth(), loadBenchmarks(), loadToneGuardEval(), loadVibeFeedbackSummary()]);
 });
 
-/* ---------------- Proactive Concierge + 3-Second Hesitation ---------------- */
+/* ---------------- Non-Intrusive Hesitation Stub ---------------- */
 function armEmotionHesitation() {
-  clearTimeout(hesitationTimer);
-  if (nudgedEmotion || $('textInput').value.trim().length > 0) return;
-  hesitationTimer = setTimeout(() => {
-    if (nudgedEmotion || $('textInput').value.trim().length > 0) return;
-    nudgedEmotion = true;
-    $('agent-drawer').classList.remove('closed');
-    appendCoachMessage(
-      'Not sure what to type yet? Tell me how your day feels right here (or tap one of these) and I will load it into the Studio and run all 4 NLP models live on screen!',
-      [],
-      [
-        "Analyze: 'I did not feel angry at all, I felt relieved and grateful!'",
-        'Run 10-entry batch journal demo',
-        'Open NLP Research Lab for joy',
-      ]
-    );
-  }, 3200);
+  /* Floating hesitation popups disabled; Tone Helper lives cleanly in dedicated Copilot workspace (#tab-copilot). */
 }
 
 function resetAgentGreeting() {
@@ -189,13 +173,60 @@ async function loadBenchmarks() {
   } catch (err) { console.error(err); }
 }
 
+const VIBE_WORKSPACE_TITLES = {
+  studio: 'Emotion & Movie Studio',
+  research: 'NLP Research & A/B Lab',
+  batch: 'Batch Journal Screening',
+  copilot: 'Tone Helper Copilot',
+};
+
+function toggleMobileSidebar(forceOpen) {
+  const sidebar = $('app-sidebar');
+  const overlay = $('sidebar-overlay');
+  if (!sidebar || !overlay) return;
+  const open = typeof forceOpen === 'boolean' ? forceOpen : sidebar.classList.contains('-translate-x-full');
+  sidebar.classList.toggle('-translate-x-full', !open);
+  overlay.classList.toggle('hidden', !open);
+}
+
+let lastAnalysisSnapshot = null;
+
+function syncVibeCopilotContext() {
+  const snap = $('copilot-vibe-snapshot');
+  if (!snap) return;
+  if (!lastAnalysisSnapshot) {
+    snap.innerHTML = `<p class="text-[11px] text-slate-500">Analyze a sentence or scan a movie in Emotion &amp; Movie Studio to stream live predictions here.</p>`;
+    return;
+  }
+  const d = lastAnalysisSnapshot;
+  const topProbs = Object.entries(d.all_probabilities || {}).sort((a, b) => b[1] - a[1]).slice(0, 3)
+    .map(([k, v]) => `<div class="flex justify-between text-[11px]"><span class="capitalize font-semibold text-slate-700">${escapeHtml(k)}</span><span class="font-mono text-slate-900 font-bold">${v.toFixed(1)}%</span></div>`).join('');
+  snap.innerHTML = `
+    <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between">
+      <div>
+        <div class="text-[10px] font-bold uppercase text-slate-500">Predicted Emotion</div>
+        <div class="text-lg font-extrabold capitalize text-[#0b2135]">${escapeHtml(d.emotion)}</div>
+      </div>
+      <span class="px-2.5 py-1 rounded-full bg-indigo-50 border border-indigo-200 text-indigo-800 text-[11px] font-mono font-bold">${d.confidence.toFixed(1)}%</span>
+    </div>
+    <p class="text-[11px] text-slate-600 italic bg-slate-50 border border-slate-200 rounded-lg p-2.5">&ldquo;${escapeHtml((d.original_text || '').slice(0, 140))}&rdquo;</p>
+    <div class="space-y-1 pt-1">${topProbs}</div>
+  `;
+}
+
 function switchTab(tab) {
   clearTimeout(hesitationTimer);
-  ['studio', 'research', 'batch'].forEach(id => {
-    $(`tab-${id}`).classList.toggle('hidden', id !== tab);
-    $(`tab-btn-${id}`).classList.toggle('active', id === tab);
+  ['studio', 'research', 'batch', 'copilot'].forEach(id => {
+    const panel = $(`tab-${id}`);
+    const btn = $(`tab-btn-${id}`);
+    if (panel) panel.classList.toggle('hidden', id !== tab);
+    if (btn) btn.classList.toggle('active', id === tab);
   });
+  const titleEl = $('active-workspace-title');
+  if (titleEl && VIBE_WORKSPACE_TITLES[tab]) titleEl.textContent = VIBE_WORKSPACE_TITLES[tab];
+  toggleMobileSidebar(false);
   if (tab === 'research') setTimeout(renderResearchLab, 80);
+  if (tab === 'copilot') syncVibeCopilotContext();
 }
 
 $('textInput').addEventListener('input', () => { clearTimeout(hesitationTimer); $('charCount').textContent = $('textInput').value.length; $('inputError').textContent = ''; });
@@ -280,7 +311,12 @@ function renderResult(data) {
     $('arenaSection').classList.add('hidden');
   }
 
-  $('agent-context-pill').firstElementChild.textContent = `Live Sync: "${data.original_text.slice(0, 28)}..." -> ${capitalise(data.emotion)} (${data.confidence}%)`;
+  lastAnalysisSnapshot = data;
+  const ctxPill = $('agent-context-pill');
+  if (ctxPill?.firstElementChild) {
+    ctxPill.firstElementChild.textContent = `Live Sync: "${data.original_text.slice(0, 28)}..." -> ${capitalise(data.emotion)} (${data.confidence}%)`;
+  }
+  syncVibeCopilotContext();
 }
 
 /* ---------------- History & Session Chart ---------------- */
@@ -597,8 +633,18 @@ function renderBatchResults(data) {
 function downloadBatchCsv() { if (!batchCsvExport) return; const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([batchCsvExport], { type: 'text/csv' })); a.download = 'vibecheck_batch_results.csv'; a.click(); }
 
 /* ---------------- Autonomous Agent Drawer ---------------- */
-function toggleAgentDrawer() { $('agent-drawer').classList.toggle('closed'); }
-function askCoachTopic(prompt) { $('agent-drawer').classList.remove('closed'); $('agent-input').value = prompt; submitAgentChat(new Event('submit')); }
+function toggleAgentDrawer() {
+  const panel = $('tab-copilot');
+  const isOpen = panel && !panel.classList.contains('hidden');
+  switchTab(isOpen ? 'studio' : 'copilot');
+}
+function askCoachTopic(prompt) {
+  switchTab('copilot');
+  if ($('agent-input')) {
+    $('agent-input').value = prompt;
+    submitAgentChat(new Event('submit'));
+  }
+}
 
 function appendCoachMessage(markdownText, actions = [], quickReplies = [], meta = '', pieChart = null) {
   const box = $('agent-messages');
@@ -1109,99 +1155,4 @@ async function submitVibeFeedback(e) {
   }
 }
 
-/* ---------------- Moveable / Draggable Chatbot Engine ---------------- */
-function initDraggableChatbot(drawerId, handleId, fabId, storageKey) {
-  const drawer = $(drawerId);
-  const handle = $(handleId);
-  const fab = $(fabId);
-  if (!drawer || !handle) return;
-
-  const clampDrawer = (left, top) => {
-    const w = drawer.offsetWidth || 400;
-    const h = drawer.offsetHeight || 520;
-    return {
-      left: Math.max(8, Math.min(window.innerWidth - w - 8, left)),
-      top: Math.max(8, Math.min(window.innerHeight - h - 8, top)),
-    };
-  };
-
-  try {
-    const saved = JSON.parse(sessionStorage.getItem(storageKey) || 'null');
-    if (saved && typeof saved.left === 'number' && typeof saved.top === 'number') {
-      const pos = clampDrawer(saved.left, saved.top);
-      drawer.style.left = `${pos.left}px`;
-      drawer.style.top = `${pos.top}px`;
-      drawer.style.right = 'auto';
-      drawer.style.bottom = 'auto';
-    }
-  } catch { /* ignore */ }
-
-  let dragState = null;
-  handle.addEventListener('pointerdown', e => {
-    if (e.target.closest('button')) return;
-    const rect = drawer.getBoundingClientRect();
-    drawer.classList.add('dragging');
-    dragState = { startX: e.clientX, startY: e.clientY, origLeft: rect.left, origTop: rect.top };
-    handle.setPointerCapture(e.pointerId);
-  });
-  handle.addEventListener('pointermove', e => {
-    if (!dragState) return;
-    const pos = clampDrawer(dragState.origLeft + (e.clientX - dragState.startX), dragState.origTop + (e.clientY - dragState.startY));
-    drawer.style.left = `${pos.left}px`;
-    drawer.style.top = `${pos.top}px`;
-    drawer.style.right = 'auto';
-    drawer.style.bottom = 'auto';
-  });
-  const endDrawerDrag = () => {
-    if (!dragState) return;
-    dragState = null;
-    drawer.classList.remove('dragging');
-    const r = drawer.getBoundingClientRect();
-    sessionStorage.setItem(storageKey, JSON.stringify({ left: Math.round(r.left), top: Math.round(r.top) }));
-  };
-  handle.addEventListener('pointerup', endDrawerDrag);
-  handle.addEventListener('pointercancel', endDrawerDrag);
-  handle.addEventListener('dblclick', e => {
-    if (e.target.closest('button')) return;
-    drawer.style.left = ''; drawer.style.top = ''; drawer.style.right = ''; drawer.style.bottom = '';
-    sessionStorage.removeItem(storageKey);
-  });
-
-  if (fab) {
-    let fabDrag = null;
-    fab.addEventListener('pointerdown', e => {
-      const r = fab.getBoundingClientRect();
-      fabDrag = { startX: e.clientX, startY: e.clientY, origLeft: r.left, origTop: r.top, moved: false };
-      fab.setPointerCapture(e.pointerId);
-    });
-    fab.addEventListener('pointermove', e => {
-      if (!fabDrag) return;
-      const dx = e.clientX - fabDrag.startX;
-      const dy = e.clientY - fabDrag.startY;
-      if (Math.hypot(dx, dy) > 6) {
-        fabDrag.moved = true;
-        fab.classList.add('dragging');
-        const left = Math.max(8, Math.min(window.innerWidth - fab.offsetWidth - 8, fabDrag.origLeft + dx));
-        const top = Math.max(8, Math.min(window.innerHeight - fab.offsetHeight - 8, fabDrag.origTop + dy));
-        fab.style.left = `${left}px`; fab.style.top = `${top}px`; fab.style.right = 'auto'; fab.style.bottom = 'auto';
-      }
-    });
-    const endFab = () => {
-      if (!fabDrag) return;
-      const wasMoved = fabDrag.moved;
-      fabDrag = null;
-      fab.classList.remove('dragging');
-      if (!wasMoved) toggleAgentDrawer();
-    };
-    fab.addEventListener('pointerup', endFab);
-    fab.addEventListener('pointercancel', endFab);
-    fab.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleAgentDrawer(); } });
-  }
-
-  window.addEventListener('resize', () => {
-    if (!drawer.style.left) return;
-    const pos = clampDrawer(parseFloat(drawer.style.left), parseFloat(drawer.style.top));
-    drawer.style.left = `${pos.left}px`;
-    drawer.style.top = `${pos.top}px`;
-  });
-}
+/* Draggable popup behavior intentionally removed: Tone Helper resides in dedicated Copilot workspace (#tab-copilot). */
