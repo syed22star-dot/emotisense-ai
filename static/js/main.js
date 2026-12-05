@@ -216,7 +216,11 @@ function syncVibeCopilotContext() {
 
 function switchTab(tab) {
   clearTimeout(hesitationTimer);
-  ['studio', 'research', 'batch', 'copilot'].forEach(id => {
+  if (tab === 'copilot') {
+    openCopilotPanel();
+    return;
+  }
+  ['studio', 'research', 'batch'].forEach(id => {
     const panel = $(`tab-${id}`);
     const btn = $(`tab-btn-${id}`);
     if (panel) panel.classList.toggle('hidden', id !== tab);
@@ -226,7 +230,6 @@ function switchTab(tab) {
   if (titleEl && VIBE_WORKSPACE_TITLES[tab]) titleEl.textContent = VIBE_WORKSPACE_TITLES[tab];
   toggleMobileSidebar(false);
   if (tab === 'research') setTimeout(renderResearchLab, 80);
-  if (tab === 'copilot') syncVibeCopilotContext();
 }
 
 $('textInput').addEventListener('input', () => { clearTimeout(hesitationTimer); $('charCount').textContent = $('textInput').value.length; $('inputError').textContent = ''; });
@@ -632,14 +635,42 @@ function renderBatchResults(data) {
 }
 function downloadBatchCsv() { if (!batchCsvExport) return; const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([batchCsvExport], { type: 'text/csv' })); a.download = 'vibecheck_batch_results.csv'; a.click(); }
 
-/* ---------------- Autonomous Agent Drawer ---------------- */
-function toggleAgentDrawer() {
-  const panel = $('tab-copilot');
-  const isOpen = panel && !panel.classList.contains('hidden');
-  switchTab(isOpen ? 'studio' : 'copilot');
+/* ---------------- Docked Side-by-Side Copilot Rail ---------------- */
+function openCopilotPanel() {
+  const panel = $('copilot-rail-panel');
+  const collapsed = $('copilot-rail-collapsed');
+  const overlay = $('copilot-mobile-overlay');
+  const navBtn = $('tab-btn-copilot');
+  if (panel) panel.classList.remove('hidden');
+  if (collapsed) collapsed.classList.add('lg:hidden');
+  if (overlay) overlay.classList.remove('hidden');
+  if (navBtn) navBtn.classList.add('active');
+  toggleMobileSidebar(false);
+  syncVibeCopilotContext();
+  setTimeout(() => $('agent-input')?.focus(), 80);
 }
+
+function closeCopilotPanel() {
+  const panel = $('copilot-rail-panel');
+  const collapsed = $('copilot-rail-collapsed');
+  const overlay = $('copilot-mobile-overlay');
+  const navBtn = $('tab-btn-copilot');
+  if (panel) panel.classList.add('hidden');
+  if (collapsed) collapsed.classList.remove('lg:hidden');
+  if (overlay) overlay.classList.add('hidden');
+  if (navBtn) navBtn.classList.remove('active');
+}
+
+function toggleCopilotPanel() {
+  const panel = $('copilot-rail-panel');
+  if (panel && !panel.classList.contains('hidden')) closeCopilotPanel();
+  else openCopilotPanel();
+}
+
+function toggleAgentDrawer() { toggleCopilotPanel(); }
+
 function askCoachTopic(prompt) {
-  switchTab('copilot');
+  openCopilotPanel();
   if ($('agent-input')) {
     $('agent-input').value = prompt;
     submitAgentChat(new Event('submit'));
