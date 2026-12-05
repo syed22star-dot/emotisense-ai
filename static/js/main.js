@@ -44,12 +44,10 @@ window.addEventListener('DOMContentLoaded', async () => {
   loadSavedAgentSettings();
   renderHistory();
   renderSessionChart();
+  loadNewMovieReleases();
+  initMovieTypeahead();
+  resetAgentGreeting();
   await Promise.all([checkHealth(), loadBenchmarks(), loadToneGuardEval(), loadVibeFeedbackSummary()]);
-
-  setTimeout(() => {
-    $('agent-drawer').classList.remove('closed');
-    resetAgentGreeting();
-  }, 1100);
 });
 
 /* ---------------- Proactive Concierge + 3-Second Hesitation ---------------- */
@@ -725,7 +723,69 @@ function switchPulseMode(mode) {
     : 'px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900';
 }
 
-function quickMovieScan(title) { $('movieQueryInput').value = title; scanMovieVibe(); }
+let movieSuggestTimer = null;
+
+async function loadNewMovieReleases() {
+  const row = $('newReleasesRow');
+  if (!row) return;
+  try {
+    const res = await fetch('/api/pulse/new-releases?limit=8');
+    const data = await res.json();
+    const list = data.releases || [];
+    if (!list.length) {
+      row.innerHTML = '<span class="px-2 py-0.5 rounded-full bg-rose-50 border border-rose-200 text-rose-800 font-extrabold">🔥 New Releases:</span><span class="text-slate-500">Type any 2026 release above to scan live reviews!</span>';
+      return;
+    }
+    const chips = list.map(m => {
+      const yr = m.year ? ` (${m.year})` : '';
+      const qTitle = `${m.short_title || m.title}${m.year ? ' ' + m.year : ''}`;
+      return `<button type="button" onclick="quickMovieScan(decodeURIComponent('${encodeURIComponent(qTitle)}'))" title="${escapeHtml(m.cast || m.headline || m.title)}" class="px-2.5 py-1 rounded-full bg-gradient-to-r from-rose-50 to-purple-50 hover:from-rose-100 hover:to-purple-100 border border-rose-200 text-slate-900 font-bold whitespace-nowrap">${m.region === 'IN' ? '🇮🇳' : '🎬'} ${escapeHtml(m.title)}${yr}</button>`;
+    }).join('');
+    row.innerHTML = `<span class="px-2 py-0.5 rounded-full bg-rose-50 border border-rose-200 text-rose-800 font-extrabold shrink-0">🔥 New Releases Live:</span>${chips}`;
+  } catch {
+    row.innerHTML = '<span class="px-2 py-0.5 rounded-full bg-rose-50 border border-rose-200 text-rose-800 font-extrabold">🔥 New Releases:</span><span class="text-slate-500">Live feed temporarily unavailable — search any title above.</span>';
+  }
+}
+
+function hideMovieSuggestions() {
+  const box = $('movieSuggestBox');
+  if (box) box.classList.add('hidden');
+}
+
+function selectSuggestedMovie(title) {
+  $('movieQueryInput').value = title;
+  hideMovieSuggestions();
+  scanMovieVibe();
+}
+
+function initMovieTypeahead() {
+  const inp = $('movieQueryInput');
+  const box = $('movieSuggestBox');
+  if (!inp || !box) return;
+  inp.addEventListener('input', () => {
+    clearTimeout(movieSuggestTimer);
+    const q = inp.value.trim();
+    if (q.length < 2) { hideMovieSuggestions(); return; }
+    movieSuggestTimer = setTimeout(async () => {
+      try {
+        const res = await fetch(`/api/pulse/suggest?q=${encodeURIComponent(q)}`);
+        const d = await res.json();
+        const sugs = d.suggestions || [];
+        if (!sugs.length) { hideMovieSuggestions(); return; }
+        box.innerHTML = sugs.map(s => {
+          const full = `${s.title}${s.year ? ' ' + s.year : ''}`;
+          return `<button type="button" onclick="selectSuggestedMovie(decodeURIComponent('${encodeURIComponent(full)}'))" class="w-full px-3.5 py-2 text-left hover:bg-purple-50 flex items-center justify-between gap-2 text-xs"><div class="min-w-0"><div class="font-bold text-slate-900 break-words">${escapeHtml(s.title)}${s.year ? ` <span class="text-violet-700">(${s.year})</span>` : ''}</div>${s.cast ? `<div class="text-[11px] text-slate-500 truncate">${escapeHtml(s.cast)}</div>` : ''}</div><span class="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-100 text-slate-600 shrink-0">${escapeHtml(s.kind || 'Movie')}</span></button>`;
+        }).join('');
+        box.classList.remove('hidden');
+      } catch { hideMovieSuggestions(); }
+    }, 260);
+  });
+  document.addEventListener('click', e => {
+    if (!box.contains(e.target) && e.target !== inp) hideMovieSuggestions();
+  });
+}
+
+function quickMovieScan(title) { $('movieQueryInput').value = title; hideMovieSuggestions(); scanMovieVibe(); }
 function quickTopicPulse(topic) { $('topicQueryInput').value = topic; scanTopicPulse(); }
 
 async function scanMovieVibe() {
@@ -760,11 +820,49 @@ function renderMovieVibeResults(data) {
   lastMovieCard = data;
   $('moviePulseResults').classList.remove('hidden');
   const meta = data.meta || {};
-  const parts = [data.matched_title || data.query];
+  const fullName = data.matched_title || data.query;
+  const fullDisplay = (meta.premiered && !String(fullName).includes(String(meta.premiered))) ? `${fullName} (${meta.premiered})` : fullName;
+  if ($('movieDisplayTitle')) $('movieDisplayTitle').textContent = fullDisplay;
+  if ($('movieRetrievalTag')) $('movieRetrievalTag').textContent = data.retrieval_mode || 'Live Retrieval + ML';
+
+  const poster = $('moviePosterImg');
+  if (poster) {
+    if (meta.poster) {
+      poster.src = meta.poster;
+      poster.alt = fullName;
+      poster.classList.remove('hidden');
+    } else {
+      poster.classList.add('hidden');
+    }
+  }
+  const castLine = $('movieCastLine');
+  if (castLine) {
+    if (meta.cast) {
+      castLine.textContent = `Starring: ${meta.cast}`;
+      castLine.classList.remove('hidden');
+    } else {
+      castLine.classList.add('hidden');
+    }
+  }
+
+  const parts = [];
+  if (data.query && data.query.toLowerCase() !== fullName.toLowerCase()) parts.push(`Searched "${data.query}"`);
   if (meta.premiered) parts.push(meta.premiered);
   if (Array.isArray(meta.genres) && meta.genres.length) parts.push(meta.genres.slice(0, 2).join(' · '));
   if (meta.rating) parts.push(`★ ${meta.rating}`);
+  parts.push(meta.wiki_matched ? 'Wikipedia + Live News' : 'Live News Reviews (New Release Mode)');
   $('movieMetaBadge').textContent = parts.join(' · ');
+
+  const ragBox = $('movieRagBox');
+  if (ragBox) {
+    if (data.rag_summary) {
+      ragBox.innerHTML = `<strong class="text-violet-900">✨ Live RAG Critic Summary:</strong> ${escapeHtml(data.rag_summary)}`;
+      ragBox.classList.remove('hidden');
+    } else {
+      ragBox.classList.add('hidden');
+    }
+  }
+
   $('movieVerdictTitle').textContent = data.verdict_title;
   $('movieVerdictSub').textContent = data.verdict_subtitle;
   $('movieDominantEmoji').textContent = data.dominant_emoji || '🎬';

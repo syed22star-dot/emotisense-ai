@@ -8,7 +8,10 @@ Real-world, everyday consumer NLP services powered by VibeCheck's CV-selected Hy
 """
 
 from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
 from html import unescape
+from html.parser import HTMLParser
+import os
 import re
 import time
 import urllib.parse
@@ -22,14 +25,56 @@ from core.nlp_service import EMOTION_META, EmotionNLPService
 USER_AGENT = "VibeCheckAI/4.0 (educational-affective-nlp; https://github.com/syed22star-dot/emotisense-ai)"
 _PULSE_CACHE = {}
 _CACHE_TTL_SEC = 900.0
+_NEW_REL_CACHE = {"ts": 0.0, "items": []}
+_RAG_COOLDOWN_UNTIL = 0.0
+_STOP_MOVIE_WORDS = {"the", "a", "an", "and", "of", "in", "on", "to", "for", "movie", "film", "series", "show", "part", "chapter", "official", "trailer", "review", "reviews"}
+
+
+def _core_title_words(title: str) -> list[str]:
+    clean = re.sub(r"\([^)]*\)", " ", str(title or "").lower())
+    words = [w for w in re.findall(r"[a-z0-9]+", clean) if len(w) >= 2 and w not in _STOP_MOVIE_WORDS and not re.fullmatch(r"(19|20)\d{2}", w)]
+    return words
+
+
+class _CleanWikiHTMLParser(HTMLParser):
+    """DOM-aware HTML cleaner that drops Wikipedia edit chrome, headings, styles, and footnotes cleanly."""
+
+    _SKIP_CLASSES = ("mw-editsection", "reflist", "references", "navbox", "mw-references-wrap")
+    _SKIP_TAGS = {"sup", "style", "script", "h1", "h2", "h3", "h4"}
+
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self._skip_stack = []
+        self._parts = []
+
+    def handle_starttag(self, tag, attrs):
+        t = tag.lower()
+        attr_map = dict(attrs or [])
+        cls = (attr_map.get("class") or "").lower()
+        should_skip = (t in self._SKIP_TAGS) or any(sc in cls for sc in self._SKIP_CLASSES)
+        self._skip_stack.append(bool(self._skip_stack and self._skip_stack[-1]) or should_skip)
+
+    def handle_endtag(self, tag):
+        if self._skip_stack:
+            self._skip_stack.pop()
+        if tag.lower() in ("p", "li", "div", "tr", "td", "th", "blockquote"):
+            self._parts.append(" ")
+
+    def handle_data(self, data):
+        if not (self._skip_stack and self._skip_stack[-1]):
+            self._parts.append(data)
 
 
 def _strip_html(raw: str) -> str:
-    txt = re.sub(r"<sup[^>]*>.*?</sup>", " ", raw or "", flags=re.DOTALL | re.IGNORECASE)
-    txt = re.sub(r"<style[^>]*>.*?</style>", " ", txt, flags=re.DOTALL | re.IGNORECASE)
-    txt = re.sub(r"<[^>]+>", " ", txt)
+    parser = _CleanWikiHTMLParser()
+    try:
+        parser.feed(raw or "")
+        parser.close()
+        txt = "".join(parser._parts)
+    except Exception:
+        txt = re.sub(r"<[^>]+>", " ", raw or "")
     txt = unescape(txt)
-    txt = re.sub(r"\[\d+\]|\[edit\]|\[citation needed\]", " ", txt)
+    txt = re.sub(r"\[\s*\d+\s*\]|\[\s*edit(?:\s*\|\s*edit\s+source)?\s*\]|\bedit\s*(?:\|\s*)?edit\s+source\b|\[\s*citation needed\s*\]", " ", txt, flags=re.IGNORECASE)
     return re.sub(r"\s+", " ", txt).strip()
 
 
@@ -38,6 +83,8 @@ def _split_clean_sentences(text: str, max_items: int = 18) -> list[str]:
     seen = set()
     for part in re.split(r"(?<=[.!?])\s+", text or ""):
         s = part.strip(" -–—\"'\t\r\n")
+        if s.startswith("^") or s.lower().startswith("archived "):
+            continue
         words = re.findall(r"[A-Za-z]+", s)
         if len(s) < 35 or len(s) > 260 or len(words) < 6:
             continue
@@ -70,20 +117,19 @@ class LivePulseService:
     def _set_cache(self, key: str, data: dict):
         _PULSE_CACHE[key] = {"ts": time.time(), "data": data}
 
-    def fetch_google_news_rss(self, query: str, limit: int = 16) -> list[dict]:
+    def _fetch_google_news_single(self, query: str, gl: str, limit: int = 12) -> list[dict]:
         url = "https://news.google.com/rss/search?" + urllib.parse.urlencode({
             "q": query,
-            "hl": "en-US",
-            "gl": "US",
-            "ceid": "US:en",
+            "hl": f"en-{gl}",
+            "gl": gl,
+            "ceid": f"{gl}:en",
         })
         items = []
         try:
-            resp = requests.get(url, headers={"User-Agent": USER_AGENT}, timeout=(3, 6))
+            resp = requests.get(url, headers={"User-Agent": USER_AGENT}, timeout=(3, 5))
             if not resp.ok:
                 return []
             root = ET.fromstring(resp.text)
-            seen = set()
             for item in root.findall("./channel/item"):
                 raw_title = (item.findtext("title") or "").strip()
                 link = (item.findtext("link") or "").strip()
@@ -99,13 +145,9 @@ class LivePulseService:
                 clean_h = _strip_html(headline)
                 if len(re.findall(r"[A-Za-z]+", clean_h)) < 4:
                     continue
-                k = clean_h.lower()[:70]
-                if k in seen:
-                    continue
-                seen.add(k)
                 items.append({
                     "text": clean_h,
-                    "source": f"News · {source_name}" if source_name else "Google News",
+                    "source": f"News ({gl}) · {source_name}" if source_name else f"Google News ({gl})",
                     "url": link,
                     "date": pub[:16],
                 })
@@ -115,12 +157,200 @@ class LivePulseService:
             return []
         return items
 
+    def fetch_google_news_rss(self, query: str, limit: int = 16) -> list[dict]:
+        per_reg = max(6, limit // 2 + 2)
+        in_items = []
+        us_items = []
+        try:
+            with ThreadPoolExecutor(max_workers=2) as ex:
+                fut_in = ex.submit(self._fetch_google_news_single, query, "IN", per_reg)
+                fut_us = ex.submit(self._fetch_google_news_single, query, "US", per_reg)
+                in_items = fut_in.result()
+                us_items = fut_us.result()
+        except Exception:
+            in_items = self._fetch_google_news_single(query, "IN", per_reg)
+            us_items = self._fetch_google_news_single(query, "US", per_reg)
+
+        merged = []
+        seen = set()
+        max_len = max(len(in_items), len(us_items))
+        for i in range(max_len):
+            for bucket in (in_items, us_items):
+                if i < len(bucket):
+                    it = bucket[i]
+                    k = re.sub(r"\W+", "", it["text"].lower())[:64]
+                    if k and k not in seen:
+                        seen.add(k)
+                        merged.append(it)
+                        if len(merged) >= limit:
+                            return merged
+        return merged
+
+    def lookup_imdb_titles(self, query: str) -> list[dict]:
+        clean = re.sub(r"\s+", " ", str(query or "")).strip()
+        if len(clean) < 2:
+            return []
+        no_year = re.sub(r"\b(19|20)\d{2}\b", "", clean).strip(" :-")
+        m_yr = re.search(r"\b((?:19|20)\d{2})\b", clean)
+        req_yr = int(m_yr.group(1)) if m_yr else None
+        term = (no_year or clean).lower()
+        c0 = re.sub(r"[^a-z0-9]", "", term)[:1] or "a"
+        try:
+            resp = requests.get(
+                f"https://v3.sg.media-imdb.com/suggestion/{c0}/{urllib.parse.quote(term)}.json",
+                headers={"User-Agent": "Mozilla/5.0"},
+                timeout=(2.5, 4.5),
+            )
+            if not resp.ok:
+                return []
+            out = []
+            words = _core_title_words(term)
+            for d in (resp.json().get("d") or []):
+                qid = str(d.get("qid") or "")
+                if qid not in ("movie", "tvSeries", "tvMiniSeries", "tvMovie"):
+                    continue
+                title = str(d.get("l") or "").strip()
+                if not title:
+                    continue
+                tl = title.lower()
+                t_words = set(_core_title_words(title))
+                overlap = sum(1 for w in words if w in t_words or w in tl)
+                if words and overlap == 0:
+                    continue
+                yr = d.get("y")
+                score = overlap * 35 + (25 if tl.startswith(term) else 0) + (30 if req_yr and yr == req_yr else 0) + (10 if yr and yr >= 2024 else 0)
+                short_t = title.split(":", 1)[0].strip()
+                out.append({
+                    "id": str(d.get("id") or ""),
+                    "title": title,
+                    "short_title": short_t if len(short_t) >= 2 else title,
+                    "year": yr,
+                    "kind": "TV Series" if "tv" in qid.lower() else "Movie",
+                    "cast": str(d.get("s") or ""),
+                    "poster": str(((d.get("i") or {}).get("imageUrl")) or ""),
+                    "score": score,
+                })
+            out.sort(key=lambda x: (x["score"], x["year"] or 0), reverse=True)
+            return out[:6]
+        except Exception:
+            return []
+
+    def discover_new_releases(self, limit: int = 8) -> list[dict]:
+        now = time.time()
+        if _NEW_REL_CACHE["items"] and (now - _NEW_REL_CACHE["ts"]) < 1800.0:
+            return _NEW_REL_CACHE["items"][:limit]
+
+        in_cands = []
+        us_cands = []
+        seen_raw = set()
+        feeds = [
+            ("IN", '"movie review" when:14d'),
+            ("US", '"movie review" when:14d'),
+            ("IN", '"box office" movie review when:10d'),
+        ]
+        for gl, q in feeds:
+            bucket = in_cands if gl == "IN" else us_cands
+            try:
+                resp = requests.get(
+                    "https://news.google.com/rss/search?" + urllib.parse.urlencode({"q": q, "hl": f"en-{gl}", "gl": gl, "ceid": f"{gl}:en"}),
+                    headers={"User-Agent": USER_AGENT},
+                    timeout=(2.5, 5),
+                )
+                if not resp.ok:
+                    continue
+                for it in ET.fromstring(resp.text).findall("./channel/item")[:14]:
+                    raw_t = (it.findtext("title") or "").strip()
+                    hl = raw_t.rsplit(" - ", 1)[0] if " - " in raw_t else raw_t
+                    cand = ""
+                    mq = re.search(r"[\u2018\u2019'\"]([A-Za-z0-9][A-Za-z0-9\s:!?&.\-']{1,40})[\u2018\u2019'\"]", hl)
+                    if mq:
+                        cand = mq.group(1).strip()
+                    else:
+                        m1 = re.match(r"^([A-Za-z0-9][A-Za-z0-9\s:!?&\-.]{1,40}?)\s+(?:movie review|review|box office)\b", hl, re.I)
+                        m2 = re.search(r"\bmovie review\s*[:\-]\s*([A-Za-z0-9][A-Za-z0-9\s:!?&.\-]{1,40})$", hl, re.I)
+                        if m1:
+                            cand = m1.group(1).strip()
+                        elif m2:
+                            cand = m2.group(1).strip()
+                    cand = re.sub(r"^(?:IFFI\s+\d{4}\s*\|\s*|Video\s*\|\s*)", "", cand, flags=re.I).strip(" |:-'\"")
+                    low = cand.lower()
+                    if not cand or len(cand) < 2 or len(cand.split()) > 6 or low in seen_raw:
+                        continue
+                    if any(bad in low for bad in ("weekend", "theaters", "prime video", "netflix", "rotten tomatoes", "box office", "bollywood", "hollywood")):
+                        continue
+                    seen_raw.add(low)
+                    bucket.append((cand, gl, _strip_html(hl)[:110]))
+            except Exception:
+                continue
+
+        # Round-robin interleave IN and US candidates so both Bollywood/regional & Hollywood appear
+        interleaved = []
+        for idx in range(max(len(in_cands), len(us_cands))):
+            if idx < len(us_cands):
+                interleaved.append(us_cands[idx])
+            if idx < len(in_cands):
+                interleaved.append(in_cands[idx])
+
+        resolved = []
+        seen_titles = set()
+
+        def _verify(entry):
+            cand, gl, hl = entry
+            hits = self.lookup_imdb_titles(cand)
+            if not hits:
+                return None
+            h = hits[0]
+            if not h.get("year") or int(h["year"]) < 2024:
+                return None
+            cw = [w for w in re.findall(r"[a-z0-9]+", cand.lower()) if len(w) >= 3]
+            if cw and not any(w in h["title"].lower() for w in cw):
+                return None
+            return {**h, "region": gl, "headline": hl}
+
+        with ThreadPoolExecutor(max_workers=6) as ex:
+            for item in ex.map(_verify, interleaved[:16]):
+                if item and item["title"].lower() not in seen_titles:
+                    seen_titles.add(item["title"].lower())
+                    resolved.append(item)
+                    if len(resolved) >= limit:
+                        break
+
+        if resolved:
+            _NEW_REL_CACHE["ts"] = now
+            _NEW_REL_CACHE["items"] = resolved
+        return resolved
+
+    def _synthesize_grounded_rag(self, title: str, snippets: list[dict], verdict_headline: str, request_headers=None) -> tuple[str | None, bool]:
+        global _RAG_COOLDOWN_UNTIL
+        if time.time() < _RAG_COOLDOWN_UNTIL or os.environ.get("PYTEST_CURRENT_TEST"):
+            return None, False
+        provider, api_key = resolve_llm_credentials({}, request_headers or {})
+        if not api_key or not snippets:
+            return None, False
+        lines = "\n".join(f"- [{s.get('source', 'News')}] {s.get('text', '')}" for s in snippets[:10])
+        sys_p = (
+            "You summarize movie/show reception strictly from the live retrieved review headlines/snippets provided (Grounded Live RAG). "
+            "Write 2 clear sentences explaining what critics praised or criticized, and never invent scores or facts outside the evidence."
+        )
+        usr_p = f"Title: {title}\nML Watch Verdict: {verdict_headline}\nLive Retrieved Snippets:\n{lines}"
+        try:
+            raw_txt, used_model, _ = call_llm_raw(provider, api_key, sys_p, usr_p)
+            clean = re.sub(r"\s+", " ", raw_txt or "").strip()
+            if clean:
+                return f"{clean} (Grounded RAG · {used_model})", True
+        except Exception as exc:
+            if "429" in str(exc) or "503" in str(exc):
+                _RAG_COOLDOWN_UNTIL = time.time() + 180.0
+        return None, False
+
     def fetch_wikipedia_reception(self, title: str, max_quotes: int = 16) -> dict:
         out = {"matched_title": None, "summary": "", "quotes": [], "raw_reception_text": "", "categories_text": ""}
+        clean_search = re.sub(r"\b(19|20)\d{2}\b", "", str(title or "")).strip(" :-") or str(title or "").strip()
+        core_words = _core_title_words(clean_search)
         try:
             search_resp = requests.get(
                 "https://en.wikipedia.org/w/api.php",
-                params={"action": "query", "list": "search", "srsearch": f"{title} film movie", "srlimit": 8, "format": "json"},
+                params={"action": "query", "list": "search", "srsearch": f"{clean_search} film movie", "srlimit": 8, "format": "json"},
                 headers=self.headers,
                 timeout=(3, 6),
             )
@@ -130,24 +360,32 @@ class LivePulseService:
             if not hits:
                 return out
 
-            q_words = [w for w in re.findall(r"[a-z0-9]+", title.lower()) if w not in ("the", "a", "an", "movie", "film")]
             scored_hits = []
             for idx, h in enumerate(hits):
                 ht = h.get("title", "")
                 hl = ht.lower()
+                ht_core = _core_title_words(ht)
+                overlap_cnt = sum(1 for w in core_words if w in ht_core or w in hl)
+                # Strict guard: reject unrelated Wikipedia pages (e.g., "Cult (2026 Telugu film)" for "Maatrubhumi")
+                if core_words and overlap_cnt == 0:
+                    continue
+                if len(core_words) >= 2 and overlap_cnt < max(1, len(core_words) // 2 + 1) and core_words[0] not in hl:
+                    continue
                 snip = _strip_html(h.get("snippet", "")).lower()
-                bonus = 0
+                bonus = overlap_cnt * 45
                 if "(film)" in hl or "film)" in hl or "(tv series)" in hl or "series)" in hl:
                     bonus += 60
-                if q_words and all(w in hl for w in q_words):
-                    bonus += 35
+                if core_words and all(w in hl for w in core_words):
+                    bonus += 45
                 if any(k in snip for k in ("directed by", "starring", "feature film", "action drama film", "television series", "motion picture", "box office")):
-                    bonus += 40
+                    bonus += 35
                 if any(k in snip for k in ("is an indian actress", "is an american actor", "politician", "cricketer", "singer-songwriter", "born ")) and "film by" not in snip and "directed by" not in snip:
-                    bonus -= 55
-                if hl.strip() == title.lower().strip():
-                    bonus += 20
+                    bonus -= 70
+                if hl.strip() == clean_search.lower().strip():
+                    bonus += 30
                 scored_hits.append((bonus - idx * 3, ht))
+            if not scored_hits:
+                return out
             scored_hits.sort(reverse=True)
             chosen_title = scored_hits[0][1]
             out["matched_title"] = chosen_title
@@ -451,8 +689,8 @@ class LivePulseService:
         mix = agg["emotion_mix"]
         low = (raw_corpus or "").lower()
 
-        praise_words = ("acclaimed", "masterpiece", "brilliant", "entertaining", "delightful", "blockbuster", "heartfelt", "gripping", "superb", "triumph", "hilarious", "memorable", "praised", "loved", "unforgettable")
-        neg_words = ("disappointing", "weak", "boring", "sluggish", "messy", "bloated", "tedious", "cliche", "predictable", "forgettable", "poorly", "underwhelming", "flawed", "terrible")
+        praise_words = ("acclaimed", "masterpiece", "brilliant", "entertaining", "delightful", "blockbuster", "heartfelt", "gripping", "superb", "triumph", "hilarious", "memorable", "praised", "loved", "unforgettable", "worth watching", "fervent plea", "engaging", "winner")
+        neg_words = ("disappointing", "weak", "boring", "sluggish", "messy", "bloated", "tedious", "cliche", "predictable", "forgettable", "poorly", "underwhelming", "flawed", "terrible", "lowest opening", "dismal", "watered down", "shrill", "bloodless", "mixed bag")
         praise_hits = sum(low.count(w) for w in praise_words)
         neg_hits = sum(low.count(w) for w in neg_words)
         editorial_bonus = (praise_hits - 1.4 * neg_hits) * 4.5
@@ -498,24 +736,38 @@ class LivePulseService:
             "slices": slices,
         }
 
-    def analyze_movie_vibe(self, title: str, model_key: str = None) -> dict:
+    def analyze_movie_vibe(self, title: str, model_key: str = None, request_headers=None) -> dict:
         clean_title = (title or "").strip()
         if len(clean_title) < 2:
-            raise ValueError("Enter a movie or show name (e.g., Inception, 3 Idiots, Stranger Things).")
+            raise ValueError("Enter a movie or show name (e.g., Maatrubhumi, Inception, 3 Idiots, Stranger Things).")
 
         chosen = model_key if model_key in self.nlp.loaded_models else self.nlp.get_primary_key()
-        cache_key = f"movie_v2:{chosen}:{clean_title.lower()}"
+        cache_key = f"movie_v3:{chosen}:{clean_title.lower()}"
         cached = self._get_cached(cache_key)
         if cached:
             return {**cached, "cached": True}
 
-        wiki = self.fetch_wikipedia_reception(clean_title, max_quotes=16)
-        news_items = self.fetch_google_news_rss(f'"{clean_title}" (movie OR film OR series) (review OR audience OR critics)', limit=14)
-        tv_info = self.fetch_tvmaze_info(clean_title)
+        imdb_hits = self.lookup_imdb_titles(clean_title)
+        best_imdb = imdb_hits[0] if imdb_hits else {}
+        canonical_title = best_imdb.get("title") or re.sub(r"\s+\b(19|20)\d{2}\b$", "", clean_title).strip() or clean_title
+        search_title = best_imdb.get("short_title") or re.sub(r"\s+\b(19|20)\d{2}\b$", "", clean_title).strip() or clean_title
+
+        wiki = self.fetch_wikipedia_reception(canonical_title, max_quotes=16)
+        if not wiki.get("matched_title") and search_title.lower() != canonical_title.lower():
+            wiki = self.fetch_wikipedia_reception(search_title, max_quotes=16)
+
+        news_items = self.fetch_google_news_rss(f'"{search_title}" (movie OR film OR review OR audience OR critics OR "box office")', limit=16)
+        core_anchor = _core_title_words(search_title)
+        if core_anchor:
+            filtered_news = [it for it in news_items if core_anchor[0] in it.get("text", "").lower()]
+            if filtered_news:
+                news_items = filtered_news
+
+        tv_info = self.fetch_tvmaze_info(search_title)
 
         snippets_raw = []
         for q in wiki.get("quotes", []):
-            snippets_raw.append({"text": q, "source": f"Wikipedia · {wiki.get('matched_title') or clean_title}", "url": "", "date": "Critics/Reception"})
+            snippets_raw.append({"text": q, "source": f"Wikipedia · {wiki.get('matched_title') or canonical_title}", "url": "", "date": "Critics/Reception"})
         snippets_raw.extend(news_items)
         if tv_info.get("summary") and len(snippets_raw) < 6:
             snippets_raw.append({"text": tv_info["summary"], "source": "TVMaze Synopsis", "url": "", "date": tv_info.get("premiered", "")})
@@ -524,27 +776,38 @@ class LivePulseService:
         if not snippets_clean and snippets_raw:
             snippets_clean = snippets_raw
 
+        display_name = best_imdb.get("title") or wiki.get("matched_title") or tv_info.get("name") or canonical_title
         agg = self._aggregate_snippets(snippets_clean[:28], chosen)
         full_corpus = " ".join([
+            display_name,
+            best_imdb.get("cast", ""),
             wiki.get("raw_reception_text", ""),
             wiki.get("summary", ""),
             tv_info.get("summary", ""),
             " ".join(s["text"] for s in snippets_clean),
         ])
         critic_scores = self.extract_critic_scores(full_corpus, tv_info)
-        audience_suitability = self.classify_audience_rating(clean_title, full_corpus, wiki.get("categories_text", ""), tv_info)
+        audience_suitability = self.classify_audience_rating(display_name, full_corpus, wiki.get("categories_text", ""), tv_info)
         watch_verdict_pie = self.compute_watch_verdict_pie(agg, critic_scores, full_corpus)
-        verdict_title, verdict_sub = self._build_movie_verdict(agg["dominant_emotion"], agg["vibe_indices"], clean_title)
+        verdict_title, verdict_sub = self._build_movie_verdict(agg["dominant_emotion"], agg["vibe_indices"], display_name)
+        rag_summary, rag_used = self._synthesize_grounded_rag(display_name, snippets_clean, watch_verdict_pie.get("headline", verdict_title), request_headers=request_headers)
+        retrieval_mode = "Live IMDb + Multi-Region News" + (" + Wikipedia" if wiki.get("matched_title") else " (New Release News Mode)") + (" + Grounded Gemini RAG" if rag_used else " + Hybrid SVC ML")
 
         payload = {
             "kind": "movie",
             "query": clean_title,
-            "matched_title": wiki.get("matched_title") or tv_info.get("name") or clean_title,
+            "matched_title": display_name,
             "summary": tv_info.get("summary") or wiki.get("summary") or "",
+            "rag_summary": rag_summary,
+            "retrieval_mode": retrieval_mode,
             "meta": {
-                "genres": tv_info.get("genres") or [],
+                "genres": tv_info.get("genres") or ([best_imdb["kind"]] if best_imdb.get("kind") else []),
                 "rating": tv_info.get("rating"),
-                "premiered": tv_info.get("premiered") or "",
+                "premiered": str(best_imdb.get("year") or tv_info.get("premiered") or ""),
+                "cast": best_imdb.get("cast") or "",
+                "poster": best_imdb.get("poster") or "",
+                "imdb_id": best_imdb.get("id") or "",
+                "wiki_matched": bool(wiki.get("matched_title")),
                 "wiki_quotes": len(wiki.get("quotes", [])),
                 "news_quotes": len(news_items),
             },

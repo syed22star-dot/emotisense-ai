@@ -177,11 +177,26 @@ def pulse_movie():
     title = str(data.get("title") or data.get("query") or "").strip()
     model_key = str(data.get("model") or nlp_service.get_primary_key()).strip()
     try:
-        return jsonify(live_pulse_service.analyze_movie_vibe(title, model_key=model_key))
+        return jsonify(live_pulse_service.analyze_movie_vibe(title, model_key=model_key, request_headers=request.headers))
     except ValueError as exc:
         return jsonify({"error": str(exc)}), 404
     except Exception as exc:
         return jsonify({"error": str(exc)}), 500
+
+
+@app.route("/api/pulse/new-releases", methods=["GET"])
+def pulse_new_releases():
+    try:
+        limit = max(4, min(12, int(request.args.get("limit", 8))))
+    except (TypeError, ValueError):
+        limit = 8
+    return jsonify({"releases": live_pulse_service.discover_new_releases(limit=limit)})
+
+
+@app.route("/api/pulse/suggest", methods=["GET"])
+def pulse_suggest():
+    q = str(request.args.get("q") or "").strip()
+    return jsonify({"suggestions": live_pulse_service.lookup_imdb_titles(q)})
 
 
 @app.route("/api/pulse/topic", methods=["POST"])

@@ -101,6 +101,7 @@ def test_tone_guard_and_mocked_live_pulse(monkeypatch):
             {"text": "Nice bro", "source": "Bot", "url": "", "date": ""},
         ],
     )
+    monkeypatch.setattr(live_pulse_service, "lookup_imdb_titles", lambda q: [])
     monkeypatch.setattr(live_pulse_service, "fetch_tvmaze_info", lambda title: {})
     monkeypatch.setattr(live_pulse_service, "fetch_hn_stories", lambda topic, limit=10: [])
 
@@ -189,3 +190,43 @@ def test_cv_champion_limits_eval_feedback_and_live_gemini_key_e2e():
         rtg = client.post("/api/tone-guard", json={"text": "Why is nobody answering me? This is frustrating ASAP!", "goal": "calm"})
         assert rtg.status_code == 200
         assert "LLM (" in rtg.get_json().get("rewrite_source", "")
+
+
+def test_new_release_resolution_wiki_guard_and_clean_html(monkeypatch):
+    from core.live_pulse_service import _strip_html
+    from app import live_pulse_service
+    import requests as req_mod
+
+    cleaned = _strip_html('Reception <span class="mw-editsection">[edit | edit source]</span> Critics praised [ edit | edit source ] the film.[12]')
+    assert "edit source" not in cleaned.lower()
+    assert "[12]" not in cleaned
+
+    # Guard against wrong Wikipedia match ("Cult (2026 Telugu film)" when user asks "Maatrubhumi 2026")
+    class _FakeResp:
+        ok = True
+        def json(self):
+            return {"query": {"search": [{"title": "Cult (2026 Telugu film)", "snippet": "Cult is a 2026 Indian Telugu film directed by..."}]}}
+
+    monkeypatch.setattr(req_mod, "get", lambda *a, **kw: _FakeResp())
+    wiki_miss = live_pulse_service.fetch_wikipedia_reception("Maatrubhumi 2026")
+    assert wiki_miss["matched_title"] is None
+    monkeypatch.undo()
+
+    # Live new-release discovery & Maatrubhumi 2026 resolution
+    client = app.test_client()
+    rsug = client.get("/api/pulse/suggest?q=Maatrubhumi+2026")
+    assert rsug.status_code == 200
+    sugs = rsug.get_json().get("suggestions", [])
+    assert any("Maatrubhumi" in s.get("title", "") for s in sugs)
+
+    rrel = client.get("/api/pulse/new-releases?limit=6")
+    assert rrel.status_code == 200
+    assert len(rrel.get_json().get("releases", [])) >= 3
+
+    rmov = client.post("/api/pulse/movie", json={"title": "Maatrubhumi 2026"})
+    assert rmov.status_code == 200
+    mv = rmov.get_json()
+    assert "Maatrubhumi" in mv["matched_title"]
+    assert "Cult" not in mv["matched_title"]
+    assert mv["sample_count"] >= 4
+    assert all("edit source" not in it["text"].lower() for it in mv["items"])
