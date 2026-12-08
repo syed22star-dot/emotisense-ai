@@ -240,7 +240,7 @@ class EmotionAgentService:
                 return (
                     f"I opened **NLP Research & A/B Lab** for **{emo.title()}** (`Hybrid Word+Char+Syntax + LR`):\n- Top signals: {pos_words}",
                     ui_cmds,
-                    ["Run Control vs Hybrid Ensemble A/B test", "Run 10-entry batch journal"],
+                    ["Run Control vs Hybrid SVC A/B test", "Run 10-entry batch journal"],
                     None,
                 )
 
@@ -272,7 +272,7 @@ class EmotionAgentService:
             [
                 "Should I watch Pushpa?",
                 "Scan movie: 3 Idiots",
-                "Run Control vs Hybrid Ensemble A/B test",
+                "Run Control vs Hybrid SVC A/B test",
             ],
             None,
         )

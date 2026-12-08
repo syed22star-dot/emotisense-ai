@@ -3,7 +3,7 @@ core/features.py
 ----------------
 Custom domain NLP normalization, negation-aware Affective Syntax Feature Extractor,
 and multi-granularity FeatureUnion builder (Word n-grams + Subword Char n-grams + Scaled Syntax)
-for EmotiSense AI (scikit-learn 1.8.0).
+for VibeCheck (scikit-learn 1.8.0).
 """
 
 import re

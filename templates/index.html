@@ -144,13 +144,16 @@
         </div>
 
         <div>
-          <p class="px-3 mb-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">4. Integrated AI Side-Dock</p>
-          <button id="tab-btn-copilot" onclick="openCopilotPanel()" class="nav-tab w-full px-3 py-2.5 rounded-lg text-xs font-bold flex items-center justify-between text-left">
+          <p class="px-3 mb-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">4. Integrated AI
+            Side-Dock</p>
+          <button id="tab-btn-copilot" onclick="openCopilotPanel()"
+            class="nav-tab w-full px-3 py-2.5 rounded-lg text-xs font-bold flex items-center justify-between text-left">
             <span class="flex items-center gap-2.5">
               <i data-lucide="bot" class="w-4 h-4 shrink-0"></i>
               <span>Tone Helper AI</span>
             </span>
-            <span class="text-[9px] font-mono px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-800 border border-indigo-200">Dock</span>
+            <span
+              class="text-[9px] font-mono px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-800 border border-indigo-200">Dock</span>
           </button>
         </div>
       </nav>
@@ -200,7 +203,8 @@
             <i data-lucide="key-round" class="w-3.5 h-3.5 text-slate-500"></i>
             <span class="hidden sm:inline">API Key</span>
           </button>
-          <button onclick="toggleCopilotPanel()" id="header-copilot-btn" class="px-3 py-1.5 rounded-lg bg-[#0b2135] hover:bg-[#102e4a] text-white text-xs font-bold flex items-center gap-1.5 shadow-sm transition">
+          <button onclick="toggleCopilotPanel()" id="header-copilot-btn"
+            class="px-3 py-1.5 rounded-lg bg-[#0b2135] hover:bg-[#102e4a] text-white text-xs font-bold flex items-center gap-1.5 shadow-sm transition">
             <i data-lucide="panel-right" class="w-3.5 h-3.5 text-indigo-300"></i>
             <span>Tone Helper AI</span>
           </button>
@@ -240,7 +244,7 @@
               </div>
               <div class="rounded-xl bg-white/10 border border-white/15 px-3 py-2.5 text-center">
                 <div class="text-[10px] uppercase tracking-wider text-slate-300 font-semibold">Clean Texts</div>
-                <div class="text-base sm:text-lg font-extrabold text-white font-mono">15,939</div>
+                <div class="text-base sm:text-lg font-extrabold text-white font-mono">15,936</div>
               </div>
             </div>
           </div>
@@ -468,24 +472,35 @@
 
             <div class="lg:col-span-7 space-y-5">
               <!-- Contextual AI Copilot Launcher Strip (Always Visible Where Users Work) -->
-              <div id="vibe-inline-copilot" class="soft-panel p-4 rounded-2xl border-l-4 border-l-indigo-700 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div id="vibe-inline-copilot"
+                class="soft-panel p-4 rounded-2xl border-l-4 border-l-indigo-700 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div class="flex items-start gap-3 min-w-0">
-                  <div class="w-9 h-9 rounded-lg bg-[#0b2135] text-indigo-300 flex items-center justify-center shrink-0">
+                  <div
+                    class="w-9 h-9 rounded-lg bg-[#0b2135] text-indigo-300 flex items-center justify-center shrink-0">
                     <i data-lucide="bot" class="w-4 h-4"></i>
                   </div>
                   <div class="min-w-0">
                     <div class="flex items-center gap-2 flex-wrap">
                       <h3 class="text-xs font-extrabold text-[#0b2135]">Tone Helper AI Copilot</h3>
-                      <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-800 border border-indigo-200">Explains &amp; Tests Live</span>
+                      <span
+                        class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-800 border border-indigo-200">Explains
+                        &amp; Tests Live</span>
                     </div>
-                    <p class="text-[11px] text-slate-500 mt-0.5">Ask why a sentence flipped emotion, compare Hybrid SVC vs BoW, or test Journal batches side-by-side without covering this Studio.</p>
+                    <p class="text-[11px] text-slate-500 mt-0.5">Ask why a sentence flipped emotion, compare Hybrid SVC
+                      vs BoW, or test Journal batches side-by-side without covering this Studio.</p>
                     <div class="flex flex-wrap gap-1.5 mt-2">
-                      <button type="button" onclick="askCoachTopic('Analyze: \'I did not feel angry at all, I felt relieved and grateful!\'')" class="px-2.5 py-1 rounded-lg bg-slate-50 hover:bg-indigo-50 border border-slate-200 hover:border-indigo-300 text-[11px] font-semibold text-slate-700 transition">Try: &ldquo;not angry&rdquo; flip</button>
-                      <button type="button" onclick="askCoachTopic('Compare Hybrid Calibrated SVC vs Baseline BoW')" class="px-2.5 py-1 rounded-lg bg-slate-50 hover:bg-indigo-50 border border-slate-200 hover:border-indigo-300 text-[11px] font-semibold text-slate-700 transition">Compare SVC vs BoW</button>
+                      <button type="button"
+                        onclick="askCoachTopic('Analyze: \'I did not feel angry at all, I felt relieved and grateful!\'')"
+                        class="px-2.5 py-1 rounded-lg bg-slate-50 hover:bg-indigo-50 border border-slate-200 hover:border-indigo-300 text-[11px] font-semibold text-slate-700 transition">Try:
+                        &ldquo;not angry&rdquo; flip</button>
+                      <button type="button" onclick="askCoachTopic('Compare Hybrid Calibrated SVC vs Baseline BoW')"
+                        class="px-2.5 py-1 rounded-lg bg-slate-50 hover:bg-indigo-50 border border-slate-200 hover:border-indigo-300 text-[11px] font-semibold text-slate-700 transition">Compare
+                        SVC vs BoW</button>
                     </div>
                   </div>
                 </div>
-                <button type="button" onclick="openCopilotPanel()" class="px-3.5 py-2 rounded-lg bg-[#0b2135] hover:bg-[#102e4a] text-white text-xs font-bold flex items-center justify-center gap-1.5 shrink-0 transition">
+                <button type="button" onclick="openCopilotPanel()"
+                  class="px-3.5 py-2 rounded-lg bg-[#0b2135] hover:bg-[#102e4a] text-white text-xs font-bold flex items-center justify-center gap-1.5 shrink-0 transition">
                   <i data-lucide="panel-right-open" class="w-3.5 h-3.5 text-indigo-300"></i>
                   <span>Open Side Copilot</span>
                 </button>
@@ -697,7 +712,7 @@
             <div class="lg:col-span-5 space-y-5">
               <div class="grid grid-cols-3 gap-3">
                 <div class="soft-panel p-4 rounded-2xl text-center">
-                  <div id="kpiCleanRows" class="text-xl font-extrabold text-slate-900">15,939</div>
+                  <div id="kpiCleanRows" class="text-xl font-extrabold text-slate-900">15,936</div>
                   <div class="text-[10px] font-mono text-slate-500 uppercase">Clean Texts</div>
                 </div>
                 <div class="soft-panel p-4 rounded-2xl text-center">
@@ -790,18 +805,24 @@
               </button>
               <button type="button" onclick="selectEmotionStoryStep(4)" id="estep-4"
                 class="soft-card p-3.5 rounded-xl text-left">
-                <div class="text-[10px] font-mono font-bold text-sky-700 uppercase">Step 4 · 3-Model Team</div>
-                <div class="text-xs font-extrabold text-slate-900 mt-0.5">Hybrid Ensemble (90.5%)</div>
-                <div class="text-[11px] text-slate-600 mt-1">LogReg + Calibrated LinearSVC + ComplementNB vote together
-                  (beats BoW in 97% of boot trials).</div>
+                <div class="text-[10px] font-mono font-bold text-sky-700 uppercase">Step 4 · CV Champion</div>
+                <div class="text-xs font-extrabold text-slate-900 mt-0.5">Hybrid Calibrated SVC (90.24%)</div>
+                <div class="text-[11px] text-slate-600 mt-1">Calibrated LinearSVC (C=0.25) wins 5-Fold CV (88.80% Acc · 85.41% F1) and lowest 0.0700 ECE.</div>
               </button>
             </div>
 
-            <div id="emotion-story-detail" class="p-4 rounded-xl bg-slate-50 border border-[#dbe3ec] flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-slate-800">
+            <div id="emotion-story-detail"
+              class="p-4 rounded-xl bg-slate-50 border border-[#dbe3ec] flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-slate-800">
               <div>
-                <strong class="text-indigo-900">Why Step 1 Matters:</strong> Many tutorials delete stopwords (&ldquo;not&rdquo;, &ldquo;never&rdquo;, &ldquo;but&rdquo;), turning &ldquo;I am <strong>not</strong> happy&rdquo; into &ldquo;happy&rdquo;! Keeping helper words &amp; expanding apostrophes like <code>didn&rsquo;t</code> &rarr; <code>did not</code> preserves the true meaning.
+                <strong class="text-indigo-900">Why Step 1 Matters:</strong> Many tutorials delete stopwords
+                (&ldquo;not&rdquo;, &ldquo;never&rdquo;, &ldquo;but&rdquo;), turning &ldquo;I am <strong>not</strong>
+                happy&rdquo; into &ldquo;happy&rdquo;! Keeping helper words &amp; expanding apostrophes like
+                <code>didn&rsquo;t</code> &rarr; <code>did not</code> preserves the true meaning.
               </div>
-              <button type="button" onclick="askCoachTopic('Explain simply how VibeCheck understands negations like not angry and why Hybrid Ensemble beats simple Bag of Words')" class="shrink-0 px-3 py-1.5 rounded-lg bg-white border border-indigo-300 text-indigo-800 font-bold hover:bg-indigo-50">Ask NLP Tutor</button>
+              <button type="button"
+                onclick="askCoachTopic('Explain simply how VibeCheck understands negations like not angry and why Hybrid Calibrated SVC beats simple Bag of Words')"
+                class="shrink-0 px-3 py-1.5 rounded-lg bg-white border border-indigo-300 text-indigo-800 font-bold hover:bg-indigo-50">Ask
+                NLP Tutor</button>
             </div>
 
             <div id="emotion-live-xray"
@@ -1135,63 +1156,63 @@
           </div>
         </section>
 
-          <div class="lg:col-span-5 soft-panel p-6 rounded-2xl space-y-4">
-            <div class="flex items-center justify-between gap-2">
-              <div>
-                <span
-                  class="px-2.5 py-0.5 text-[10px] font-mono font-bold uppercase rounded-full bg-emerald-50 text-emerald-900 border border-emerald-200">External
-                  User Validation</span>
-                <h2 class="text-base font-extrabold text-slate-900 mt-1">Real-World User Feedback Collector</h2>
-              </div>
-              <span id="vibe-feedback-badge"
-                class="px-2.5 py-1 rounded-full bg-slate-100 border border-slate-200 text-[11px] font-mono font-bold text-slate-700">0
-                real reviews yet</span>
+        <div class="lg:col-span-5 soft-panel p-6 rounded-2xl space-y-4">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <span
+                class="px-2.5 py-0.5 text-[10px] font-mono font-bold uppercase rounded-full bg-emerald-50 text-emerald-900 border border-emerald-200">External
+                User Validation</span>
+              <h2 class="text-base font-extrabold text-slate-900 mt-1">Real-World User Feedback Collector</h2>
             </div>
-            <p class="text-xs text-slate-600 leading-relaxed">
-              Honest status: this prototype currently has <strong>zero synthetic user scores</strong>. Share real
-              feedback on accuracy, sarcasm misses, or Tone Guard rewrites below to log real external validation:
-            </p>
-            <form id="vibe-feedback-form" onsubmit="submitVibeFeedback(event)" class="space-y-3 text-xs">
-              <div class="grid grid-cols-2 gap-2.5">
-                <div>
-                  <label class="block text-[11px] font-bold text-slate-600 mb-1">Your Perspective</label>
-                  <select id="vibe-fb-role"
-                    class="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 outline-none focus:border-violet-600">
-                    <option value="Everyday User">Everyday User</option>
-                    <option value="Movie / Media Tester">Movie / Media Tester</option>
-                    <option value="NLP Engineer">NLP Engineer</option>
-                    <option value="Product / UX Reviewer">Product / UX Reviewer</option>
-                  </select>
-                </div>
-                <div>
-                  <label class="block text-[11px] font-bold text-slate-600 mb-1">Rating (1–5)</label>
-                  <select id="vibe-fb-rating"
-                    class="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 outline-none focus:border-violet-600">
-                    <option value="5">5 - Accurate &amp; Helpful</option>
-                    <option value="4" selected>4 - Mostly Good</option>
-                    <option value="3">3 - Mixed / Okay</option>
-                    <option value="2">2 - Missed Nuance</option>
-                    <option value="1">1 - Confusing / Wrong</option>
-                  </select>
-                </div>
+            <span id="vibe-feedback-badge"
+              class="px-2.5 py-1 rounded-full bg-slate-100 border border-slate-200 text-[11px] font-mono font-bold text-slate-700">0
+              real reviews yet</span>
+          </div>
+          <p class="text-xs text-slate-600 leading-relaxed">
+            Honest status: this prototype currently has <strong>zero synthetic user scores</strong>. Share real
+            feedback on accuracy, sarcasm misses, or Tone Guard rewrites below to log real external validation:
+          </p>
+          <form id="vibe-feedback-form" onsubmit="submitVibeFeedback(event)" class="space-y-3 text-xs">
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label class="block text-[11px] font-bold text-slate-600 mb-1">Your Perspective</label>
+                <select id="vibe-fb-role"
+                  class="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 outline-none focus:border-violet-600">
+                  <option value="Everyday User">Everyday User</option>
+                  <option value="Movie / Media Tester">Movie / Media Tester</option>
+                  <option value="NLP Engineer">NLP Engineer</option>
+                  <option value="Product / UX Reviewer">Product / UX Reviewer</option>
+                </select>
               </div>
               <div>
-                <label class="block text-[11px] font-bold text-slate-600 mb-1">Where did it succeed or fail for
-                  you?</label>
-                <textarea id="vibe-fb-comment" rows="2"
-                  placeholder="e.g., Caught negation well, missed sarcastic Slack message, or Tone Guard rewrite helped..."
-                  class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 outline-none focus:border-violet-600"></textarea>
+                <label class="block text-[11px] font-bold text-slate-600 mb-1">Rating (1–5)</label>
+                <select id="vibe-fb-rating"
+                  class="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 outline-none focus:border-violet-600">
+                  <option value="5">5 - Accurate &amp; Helpful</option>
+                  <option value="4" selected>4 - Mostly Good</option>
+                  <option value="3">3 - Mixed / Okay</option>
+                  <option value="2">2 - Missed Nuance</option>
+                  <option value="1">1 - Confusing / Wrong</option>
+                </select>
               </div>
-              <div class="flex items-center justify-between gap-2">
-                <span id="vibe-fb-status" class="text-[11px] text-slate-500"></span>
-                <button type="submit"
-                  class="px-4 py-2 rounded-xl bg-violet-700 hover:bg-violet-800 text-white font-bold shadow-sm">Submit
-                  Real Feedback</button>
-              </div>
-            </form>
-            <div id="vibe-fb-recent" class="space-y-1.5 text-[11px] text-slate-500 border-t border-purple-100 pt-3">No
-              external user feedback recorded yet.</div>
-          </div>
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">Where did it succeed or fail for
+                you?</label>
+              <textarea id="vibe-fb-comment" rows="2"
+                placeholder="e.g., Caught negation well, missed sarcastic Slack message, or Tone Guard rewrite helped..."
+                class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 outline-none focus:border-violet-600"></textarea>
+            </div>
+            <div class="flex items-center justify-between gap-2">
+              <span id="vibe-fb-status" class="text-[11px] text-slate-500"></span>
+              <button type="submit"
+                class="px-4 py-2 rounded-xl bg-violet-700 hover:bg-violet-800 text-white font-bold shadow-sm">Submit
+                Real Feedback</button>
+            </div>
+          </form>
+          <div id="vibe-fb-recent" class="space-y-1.5 text-[11px] text-slate-500 border-t border-purple-100 pt-3">No
+            external user feedback recorded yet.</div>
+        </div>
         </section>
 
         <footer
@@ -1204,28 +1225,37 @@
     </div>
 
     <!-- Mobile Backdrop for Docked Copilot Panel -->
-    <div id="copilot-mobile-overlay" onclick="closeCopilotPanel()" class="fixed inset-0 bg-slate-900/40 backdrop-blur-[1px] z-40 hidden lg:hidden"></div>
+    <div id="copilot-mobile-overlay" onclick="closeCopilotPanel()"
+      class="fixed inset-0 bg-slate-900/40 backdrop-blur-[1px] z-40 hidden lg:hidden"></div>
 
     <!-- Integrated Right-Edge AI Copilot Dock (Collapsed Edge Strip OR Side-by-Side Split Pane) -->
     <aside id="copilot-rail" class="shrink-0">
       <!-- Slim Edge Dock When Not In Use (Desktop Only · 0px Workspace Overlap) -->
-      <div id="copilot-rail-collapsed" class="hidden lg:flex flex-col items-center justify-between w-12 h-screen sticky top-0 bg-white border-l border-[#dbe3ec] py-4 z-20">
-        <button type="button" onclick="openCopilotPanel()" title="Open Tone Helper AI Side Panel" class="flex flex-col items-center gap-3 group">
-          <span class="w-8 h-8 rounded-lg bg-[#0b2135] group-hover:bg-indigo-800 text-indigo-300 flex items-center justify-center shadow-sm transition">
+      <div id="copilot-rail-collapsed"
+        class="hidden lg:flex flex-col items-center justify-between w-12 h-screen sticky top-0 bg-white border-l border-[#dbe3ec] py-4 z-20">
+        <button type="button" onclick="openCopilotPanel()" title="Open Tone Helper AI Side Panel"
+          class="flex flex-col items-center gap-3 group">
+          <span
+            class="w-8 h-8 rounded-lg bg-[#0b2135] group-hover:bg-indigo-800 text-indigo-300 flex items-center justify-center shadow-sm transition">
             <i data-lucide="bot" class="w-4 h-4"></i>
           </span>
-          <span class="text-[10px] font-extrabold uppercase tracking-widest text-slate-600 group-hover:text-[#0b2135]" style="writing-mode: vertical-rl;">Tone Helper AI</span>
+          <span class="text-[10px] font-extrabold uppercase tracking-widest text-slate-600 group-hover:text-[#0b2135]"
+            style="writing-mode: vertical-rl;">Tone Helper AI</span>
         </button>
-        <button type="button" onclick="openCopilotPanel()" title="Expand Side Copilot" class="p-2 rounded-lg text-slate-400 hover:text-[#0b2135] hover:bg-slate-100 transition">
+        <button type="button" onclick="openCopilotPanel()" title="Expand Side Copilot"
+          class="p-2 rounded-lg text-slate-400 hover:text-[#0b2135] hover:bg-slate-100 transition">
           <i data-lucide="panel-right-open" class="w-4 h-4"></i>
         </button>
       </div>
 
       <!-- Expanded Side-by-Side Docked Workspace (Sits Beside Main Content, Zero Floating Popup Overlap) -->
-      <div id="copilot-rail-panel" class="hidden fixed inset-y-0 right-0 z-50 w-full max-w-[420px] lg:static lg:w-[390px] xl:w-[410px] lg:h-screen lg:sticky lg:top-0 bg-white border-l border-[#dbe3ec] flex flex-col shadow-2xl lg:shadow-none">
-        <div class="h-16 px-4 border-b border-[#dbe3ec] bg-[#0b2135] text-white flex items-center justify-between shrink-0">
+      <div id="copilot-rail-panel"
+        class="hidden fixed inset-y-0 right-0 z-50 w-full max-w-[420px] lg:static lg:w-[390px] xl:w-[410px] lg:h-screen lg:sticky lg:top-0 bg-white border-l border-[#dbe3ec] flex flex-col shadow-2xl lg:shadow-none">
+        <div
+          class="h-16 px-4 border-b border-[#dbe3ec] bg-[#0b2135] text-white flex items-center justify-between shrink-0">
           <div class="flex items-center gap-2.5 min-w-0">
-            <div class="w-8 h-8 rounded-lg bg-white/10 border border-white/15 flex items-center justify-center shrink-0">
+            <div
+              class="w-8 h-8 rounded-lg bg-white/10 border border-white/15 flex items-center justify-center shrink-0">
               <i data-lucide="bot" class="w-4 h-4 text-indigo-300"></i>
             </div>
             <div class="min-w-0">
@@ -1234,15 +1264,24 @@
             </div>
           </div>
           <div class="flex items-center gap-1 shrink-0">
-            <button type="button" onclick="openAgentSettings()" title="LLM Key Settings" class="p-1.5 rounded-lg hover:bg-white/10 text-slate-200"><i data-lucide="key-round" class="w-3.5 h-3.5"></i></button>
-            <button type="button" onclick="resetAgentGreeting()" title="Reset Thread" class="p-1.5 rounded-lg hover:bg-white/10 text-slate-200"><i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i></button>
-            <button type="button" onclick="closeCopilotPanel()" title="Dock / Minimize Panel" class="p-1.5 rounded-lg hover:bg-white/10 text-slate-200"><i data-lucide="panel-right-close" class="w-4 h-4"></i></button>
+            <button type="button" onclick="openAgentSettings()" title="LLM Key Settings"
+              class="p-1.5 rounded-lg hover:bg-white/10 text-slate-200"><i data-lucide="key-round"
+                class="w-3.5 h-3.5"></i></button>
+            <button type="button" onclick="resetAgentGreeting()" title="Reset Thread"
+              class="p-1.5 rounded-lg hover:bg-white/10 text-slate-200"><i data-lucide="rotate-ccw"
+                class="w-3.5 h-3.5"></i></button>
+            <button type="button" onclick="closeCopilotPanel()" title="Dock / Minimize Panel"
+              class="p-1.5 rounded-lg hover:bg-white/10 text-slate-200"><i data-lucide="panel-right-close"
+                class="w-4 h-4"></i></button>
           </div>
         </div>
 
-        <div id="agent-context-pill" class="px-3.5 py-2 bg-slate-50 border-b border-[#dbe3ec] text-[11px] font-mono text-[#0b2135] flex items-center justify-between gap-2 shrink-0">
+        <div id="agent-context-pill"
+          class="px-3.5 py-2 bg-slate-50 border-b border-[#dbe3ec] text-[11px] font-mono text-[#0b2135] flex items-center justify-between gap-2 shrink-0">
           <span class="truncate">Live Sync: Ready for text</span>
-          <span id="agent-key-badge" class="text-[10px] px-2 py-0.5 rounded-full bg-white border border-[#dbe3ec] text-indigo-800 font-bold shrink-0">Guided Ready</span>
+          <span id="agent-key-badge"
+            class="text-[10px] px-2 py-0.5 rounded-full bg-white border border-[#dbe3ec] text-indigo-800 font-bold shrink-0">Guided
+            Ready</span>
         </div>
 
         <!-- Compact Synced Studio Snapshot -->
@@ -1254,9 +1293,12 @@
 
         <div id="agent-messages" class="flex-1 overflow-y-auto p-3.5 space-y-2.5 text-xs bg-[#f8fafc]"></div>
 
-        <form onsubmit="submitAgentChat(event)" class="p-3 border-t border-[#dbe3ec] bg-white flex items-center gap-2 shrink-0">
-          <input type="text" id="agent-input" placeholder="Ask about tone, BoW vs SVC, or analyze text..." class="flex-1 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 outline-none focus:border-indigo-600" />
-          <button type="submit" class="px-3.5 py-2 rounded-xl bg-[#0b2135] hover:bg-[#102e4a] text-white text-xs font-bold shrink-0 flex items-center gap-1">
+        <form onsubmit="submitAgentChat(event)"
+          class="p-3 border-t border-[#dbe3ec] bg-white flex items-center gap-2 shrink-0">
+          <input type="text" id="agent-input" placeholder="Ask about tone, BoW vs SVC, or analyze text..."
+            class="flex-1 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 outline-none focus:border-indigo-600" />
+          <button type="submit"
+            class="px-3.5 py-2 rounded-xl bg-[#0b2135] hover:bg-[#102e4a] text-white text-xs font-bold shrink-0 flex items-center gap-1">
             <i data-lucide="send" class="w-3.5 h-3.5"></i>
           </button>
         </form>

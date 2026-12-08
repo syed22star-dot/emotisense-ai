@@ -346,8 +346,8 @@ function renderSessionChart() {
 const EMOTION_STORY_TEXT = {
   1: '<strong>Why Step 1 Matters:</strong> Many beginner scripts strip stopwords (&ldquo;not&rdquo;, &ldquo;never&rdquo;, &ldquo;but&rdquo;), turning &ldquo;I am <strong>not</strong> happy&rdquo; into &ldquo;happy&rdquo;! Keeping helper words &amp; expanding apostrophes like <code>didn&rsquo;t</code> &rarr; <code>did not</code> preserves the true meaning.',
   2: '<strong>Why Step 2 Matters:</strong> Single-word Bag-of-Words fails on sarcasm &amp; mixed sentences. Our <code>FeatureUnion</code> blends word pairs (<code>did not feel</code>), character chunks (<code>happp</code> for typos/stretches), and 15 negation/pivot guard cues simultaneously.',
-  3: '<strong>Why Step 3 Matters:</strong> Raw counts &amp; TF-IDF vectors sit on tiny decimals while word counts reach 3&ndash;4. Scaling with <strong>MaxAbsScaler [0..1]</strong> keeps sparsity intact and outperforms StandardScaler (`88.80%` CV vs `88.24%` CV).',
-  4: '<strong>Why Step 4 Matters:</strong> Combining <strong>Logistic Regression</strong>, <strong>Calibrated LinearSVC</strong>, and <strong>ComplementNB</strong> cuts probability error (<code>Brier -0.0185</code>) and wins over the old BoW baseline in <strong>97%</strong> of bootstrap resamples.',
+  3: '<strong>Why Step 3 Matters:</strong> Raw counts &amp; TF-IDF vectors sit on tiny decimals while word counts reach 3&ndash;4. Scaling with <strong>MaxAbsScaler [0..1]</strong> keeps sparsity intact and outperforms StandardScaler (<code>88.80%</code> CV vs <code>88.24%</code> CV).',
+  4: '<strong>Why Step 4 Matters:</strong> Ranked strictly on 5-fold training CV, <strong>Calibrated LinearSVC</strong> (<code>C=0.25</code>) wins <strong>88.80%</strong> CV accuracy (<strong>90.24%</strong> held-out test, <strong>86.34%</strong> Macro F1), cuts probability error (<code>Brier -0.0195</code>), and wins over the old BoW baseline in <strong>92.2%</strong> of bootstrap resamples.',
 };
 
 function selectEmotionStoryStep(step) {
@@ -360,7 +360,7 @@ function selectEmotionStoryStep(step) {
   });
   const det = $('emotion-story-detail');
   if (det) {
-    det.innerHTML = `<div>${EMOTION_STORY_TEXT[step] || ''}</div><button type="button" onclick="askCoachTopic('Explain simply how VibeCheck understands negations like not angry and why Hybrid Ensemble beats simple Bag of Words')" class="shrink-0 px-3 py-1.5 rounded-lg bg-white border border-purple-300 text-violet-800 font-bold hover:bg-purple-50">Ask NLP Tutor</button>`;
+    det.innerHTML = `<div>${EMOTION_STORY_TEXT[step] || ''}</div><button type="button" onclick="askCoachTopic('Explain simply how VibeCheck understands negations like not angry and why Hybrid Calibrated SVC beats simple Bag of Words')" class="shrink-0 px-3 py-1.5 rounded-lg bg-white border border-purple-300 text-violet-800 font-bold hover:bg-purple-50">Ask NLP Tutor</button>`;
   }
 }
 
@@ -446,7 +446,7 @@ async function runLiveAbArena(overrideText) {
         syn.intensifiers?.length ? `Boost: ${syn.intensifiers.join(',')}` : '',
       ].filter(Boolean).join(' · ') || 'Standard Lexical Clues';
       const topW = (d.variant.top_positive_words || []).slice(0, 3).map(w => w.word).join(', ') || 'Subwords';
-      xray.innerHTML = `<div class="flex flex-wrap items-center gap-2 text-[11px]"><span class="font-extrabold text-violet-900">Live X-Ray:</span><span class="px-2 py-0.5 rounded bg-white border border-purple-200"><strong>1. Clean:</strong> &ldquo;${escapeHtml(d.variant.cleaned_text.slice(0, 52))}&rdquo;</span><span>&rarr;</span><span class="px-2 py-0.5 rounded bg-white border border-purple-200"><strong>2. Signals:</strong> ${escapeHtml(cues)} | Clues: ${escapeHtml(topW)}</span><span>&rarr;</span><span class="px-2 py-0.5 rounded bg-purple-100 text-violet-900 font-bold border border-purple-200"><strong>4. Team Vote:</strong> ${vm.emoji} ${capitalise(d.variant.emotion)} (${d.variant.confidence}%)</span></div>`;
+      xray.innerHTML = `<div class="flex flex-wrap items-center gap-2 text-[11px]"><span class="font-extrabold text-violet-900">Live X-Ray:</span><span class="px-2 py-0.5 rounded bg-white border border-purple-200"><strong>1. Clean:</strong> &ldquo;${escapeHtml(d.variant.cleaned_text.slice(0, 52))}&rdquo;</span><span>&rarr;</span><span class="px-2 py-0.5 rounded bg-white border border-purple-200"><strong>2. Signals:</strong> ${escapeHtml(cues)} | Clues: ${escapeHtml(topW)}</span><span>&rarr;</span><span class="px-2 py-0.5 rounded bg-purple-100 text-violet-900 font-bold border border-purple-200"><strong>4. Champion Verdict:</strong> ${vm.emoji} ${capitalise(d.variant.emotion)} (${d.variant.confidence}%)</span></div>`;
     }
   } catch (err) { console.error(err); }
 }

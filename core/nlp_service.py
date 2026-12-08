@@ -1,7 +1,7 @@
 """
 core/nlp_service.py
 -------------------
-Multi-model NLP inference service for EmotiSense AI v3.0:
+Multi-model NLP inference service for VibeCheck v3.0:
   - 4 legacy models (bow_lr, tfidf_lr, bow_nb, tfidf_nb)
   - 3 engineered hybrid models (hybrid_lr, hybrid_svc, hybrid_ensemble)
   - Per-token linear attribution + Affective Syntax feature telemetry + Live A/B Comparator
@@ -43,7 +43,7 @@ PIPELINE_SPECS = {
 
 
 class EmotionNLPService:
-    """Encapsulates EmotiSense AI v3.0 models, XAI extraction, A/B comparator, and batch screening."""
+    """Encapsulates VibeCheck v3.0 models, XAI extraction, A/B comparator, and batch screening."""
 
     def __init__(self, base_dir: str):
         self.base_dir = base_dir
